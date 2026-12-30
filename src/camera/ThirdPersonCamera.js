@@ -8,9 +8,9 @@ import * as THREE from 'three';
 
 export class ThirdPersonCamera {
   constructor() {
-    this.offsetBack = 6.8;
-    this.offsetUp = 3.05;
-    this.lookAhead = 8.0;
+    this.offsetBack = 4.8;
+    this.offsetUp = 2.45;
+    this.lookAhead = 9.0;
     this.currentPos = new THREE.Vector3();
     this.currentLook = new THREE.Vector3();
     this.initialized = false;
@@ -23,7 +23,7 @@ export class ThirdPersonCamera {
     // Dynamic pullback check against nearby buildings (prevents wall clipping on narrow lanes)
     let backDist = this.offsetBack;
     if (buildingLoader) {
-      for (const dist of [6.8, 5.4, 4.2, 3.2]) {
+      for (const dist of [4.8, 4.0, 3.2, 2.5]) {
         const cx = vehicle.x - fwdX * dist;
         const cz = vehicle.z - fwdZ * dist;
         if (!buildingLoader.resolveCircle(cx, cz, 0.85).hit) {
