@@ -95,15 +95,17 @@ export const TIME_MOODS = {
 };
 
 function createSkyDome() {
-  const geo = new THREE.SphereGeometry(2200, 24, 16);
+  // Radius 1100 stays safely inside camera.far (1800) so the far plane NEVER clips a white circle!
+  const geo = new THREE.SphereGeometry(1100, 20, 14);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    fog: false,
     uniforms: {
-      uTopColor: { value: new THREE.Color(0x3b6ea5) },
-      uHorizonColor: { value: new THREE.Color(0xf4c28f) },
-      uBottomColor: { value: new THREE.Color(0x8b6a4e) },
-      uSunColor: { value: new THREE.Color(0xffe4a8) },
+      uTopColor: { value: new THREE.Color(0x4b89c8) },
+      uHorizonColor: { value: new THREE.Color(0xe6dccb) },
+      uBottomColor: { value: new THREE.Color(0x9b8d79) },
+      uSunColor: { value: new THREE.Color(0xffe6b0) },
       uSunDir: { value: new THREE.Vector3(-0.75, 0.28, -0.5).normalize() }
     },
     vertexShader: `
@@ -124,11 +126,11 @@ function createSkyDome() {
       void main() {
         float h = vWorldDir.y;
         vec3 col = h >= 0.0
-          ? mix(uHorizonColor, uTopColor, pow(clamp(h, 0.0, 1.0), 0.52))
-          : mix(uHorizonColor, uBottomColor, clamp(-h * 4.0, 0.0, 1.0));
+          ? mix(uHorizonColor, uTopColor, pow(clamp(h, 0.0, 1.0), 0.56))
+          : mix(uHorizonColor, uBottomColor, clamp(-h * 3.5, 0.0, 1.0));
         float sunAmt = max(dot(normalize(vWorldDir), uSunDir), 0.0);
-        col += uSunColor * pow(sunAmt, 12.0) * 0.35;
-        col += uSunColor * pow(sunAmt, 180.0) * 1.1;
+        col += uSunColor * pow(sunAmt, 14.0) * 0.26;
+        col += uSunColor * pow(sunAmt, 160.0) * 0.65;
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -255,15 +257,26 @@ export class GandhipuramWorld {
   }
 
   getSpawnPose() {
-    const cc = this.dataset.roads.find((r) => /cross\s*cut/i.test(r.name));
-    if (cc && cc.points.length >= 2) {
-      const a = cc.points[0];
-      const b = cc.points[1];
+    // Pick the LONGEST Cross Cut Road segment (way/761671785: the main commercial corridor!),
+    // NOT the short western tail stub (way/27041813) nearly 1 km from Town Bus Stand.
+    const ccSegments = this.dataset.roads
+      .filter((r) => /cross\s*cut/i.test(r.name) && r.points.length >= 2)
+      .sort((a, b) => b.points.length - a.points.length);
+    const cc = ccSegments[0];
+    if (cc) {
+      const idx = Math.min(cc.points.length - 2, Math.floor(cc.points.length * 0.16));
+      const a = cc.points[idx];
+      const b = cc.points[idx + 1];
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
-      const heading = Math.atan2(-dx, -dz);
-      const sx = a[0] + dx * 0.22;
-      const sz = a[1] + dz * 0.22;
+      const len = Math.hypot(dx, dz) || 1;
+      const dirX = dx / len;
+      const dirZ = dz / len;
+      // Indian left-hand lane offset: left = (dirZ, -dirX)
+      const laneOff = 2.0;
+      const heading = Math.atan2(-dirX, -dirZ);
+      const sx = a[0] + dirZ * laneOff;
+      const sz = a[1] - dirX * laneOff;
       return { x: sx, y: this.terrain.sampleHeight(sx, sz) + 0.08, z: sz, heading };
     }
     return { x: 0, y: 0.2, z: 0, heading: 0 };

@@ -203,9 +203,11 @@ export class RoadMeshGenerator {
         buckets.local.push(geo);
       }
 
-      // Add Indian paved footpaths + black-and-white painted curbs on major commercial/arterial roads
+      // Add Indian paved footpaths + concrete setback apron + black-and-white curbs on arterial roads
+      // (eliminates large empty brown dirt strips between curb and storefronts on Cross Cut Rd!)
       if (road.priority >= 6 && road.widthM >= 8.5) {
         const swWidth = 1.35;
+        const apronWidth = road.priority >= 7 ? 5.2 : 2.8;
         for (const side of [-1, 1]) {
           const fpGeo = buildRibbon(
             pts,
@@ -214,6 +216,15 @@ export class RoadMeshGenerator {
             { uvTileLen: 8, sideOffset: side * (road.widthM * 0.5 + swWidth * 0.5) }
           );
           if (fpGeo) buckets.footpath.push(fpGeo);
+
+          // Paved concrete commercial forecourt strip behind footpath (just below curb height)
+          const apronGeo = buildRibbon(
+            pts,
+            apronWidth,
+            (x, z) => this.terrain.sampleHeight(x, z) + priorityLift + 0.015,
+            { uvTileLen: 10, sideOffset: side * (road.widthM * 0.5 + swWidth + apronWidth * 0.5) }
+          );
+          if (apronGeo) buckets.flyoverParapet.push(apronGeo);
 
           // Painted black-and-white curb edge strip (reference 01dgJDAy...jpg)
           const curbGeo = buildRibbon(

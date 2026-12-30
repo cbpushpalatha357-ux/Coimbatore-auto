@@ -192,7 +192,72 @@ export class StreetPropGenerator {
       group.add(mh);
     }
 
-    // 4. Speed breakers
+    // 4. Parked motorcycles & scooters along Cross Cut Road & commercial forecourts (InstancedMesh!)
+    const parkedBikes = [];
+    for (const r of roads) {
+      if (r.bridge || r.layer > 0 || r.priority < 7) continue;
+      const isCrossCut = /cross\s*cut/i.test(r.name);
+      if (!isCrossCut && parkedBikes.length > 75) continue;
+      let acc = 0;
+      for (let i = 1; i < r.points.length; i++) {
+        const a = r.points[i - 1];
+        const b = r.points[i];
+        const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (segLen < 4) continue;
+        acc += segLen;
+        if (acc < (isCrossCut ? 12 : 26)) continue;
+        acc = 0;
+        const dx = (b[0] - a[0]) / segLen;
+        const dz = (b[1] - a[1]) / segLen;
+        const nx = -dz;
+        const nz = dx;
+        for (const side of isCrossCut ? [-1, 1] : [i % 2 === 0 ? 1 : -1]) {
+          const bx = (a[0] + b[0]) * 0.5 + nx * side * (r.widthM * 0.5 + 2.35);
+          const bz = (a[1] + b[1]) * 0.5 + nz * side * (r.widthM * 0.5 + 2.35);
+          parkedBikes.push({
+            x: bx,
+            y: this.terrain.sampleHeight(bx, bz) + 0.14,
+            z: bz,
+            yaw: Math.atan2(nx * side, nz * side) + ((i % 3) - 1) * 0.18,
+            color: [0x1e293b, 0x991b1b, 0x1d4ed8, 0xe2e8f0, 0x0f766e][(parkedBikes.length + i) % 5]
+          });
+        }
+        if (parkedBikes.length >= 130) break;
+      }
+    }
+
+    if (parkedBikes.length > 0) {
+      const dummy = new THREE.Object3D();
+      const bodyGeo = new THREE.BoxGeometry(0.46, 0.58, 1.55);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.25 });
+      const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, parkedBikes.length);
+      const tireGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.14, 8);
+      tireGeo.rotateZ(Math.PI / 2);
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9 });
+      const tires = new THREE.InstancedMesh(tireGeo, tireMat, parkedBikes.length * 2);
+      const col = new THREE.Color();
+
+      parkedBikes.forEach((bk, idx) => {
+        dummy.position.set(bk.x, bk.y + 0.52, bk.z);
+        dummy.rotation.set(0, bk.yaw, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bodies.setMatrixAt(idx, dummy.matrix);
+        col.setHex(bk.color);
+        bodies.setColorAt(idx, col);
+
+        for (let w = 0; w < 2; w++) {
+          const off = w === 0 ? 0.52 : -0.52;
+          dummy.position.set(bk.x + Math.sin(bk.yaw) * off, bk.y + 0.24, bk.z + Math.cos(bk.yaw) * off);
+          dummy.updateMatrix();
+          tires.setMatrixAt(idx * 2 + w, dummy.matrix);
+        }
+      });
+      bodies.instanceColor.needsUpdate = true;
+      group.add(bodies, tires);
+    }
+
+    // 5. Speed breakers
     const sbMat = this.materials.get('speed_breaker');
     let sbCount = 0;
     for (const r of roads) {

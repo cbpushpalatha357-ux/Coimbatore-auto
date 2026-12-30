@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { VehicleGenerator } from '../procedural/VehicleGenerator.js';
 import { TrafficAI } from './TrafficAI.js';
 
-const TYPE_POOL = ['auto', 'scooter', 'scooter', 'hatchback', 'sedan', 'bus', 'auto'];
+const TYPE_POOL = ['auto', 'scooter', 'delivery', 'scooter', 'hatchback', 'sedan', 'bus', 'auto'];
 
 export class TrafficManager {
   constructor(roadNetwork, terrain) {
@@ -46,7 +46,7 @@ export class TrafficManager {
 
   update(dt, playerX, playerZ, cullDist = 420) {
     for (const ai of this.agents) {
-      const alive = ai.update(dt, this.roadNetwork, this.terrain, playerX, playerZ);
+      const alive = ai.update(dt, this.roadNetwork, this.terrain, playerX, playerZ, this.agents);
       if (!alive) {
         ai.edge = this.spawnEdges[Math.floor(Math.random() * this.spawnEdges.length)];
         ai.t = 0;

@@ -40,17 +40,17 @@ async function bootstrap() {
     const saveSystem = new SaveSystem();
     const perf = new PerformanceManager(saveSystem.data.quality);
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: perf.quality !== 'low', powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.02;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x7fb4e0);
-    scene.fog = new THREE.Fog(0xc2d4e2, 360, 980);
+    scene.background = new THREE.Color(0xc8daea);
+    scene.fog = new THREE.Fog(0xd8cbb9, 290, 760);
 
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 1600);
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.25, 1800);
     const cameraManager = new CameraManager(camera);
     cameraManager.setMode('menu');
 
@@ -223,7 +223,7 @@ async function bootstrap() {
       traffic.update(dt, physics.x, physics.z, p.trafficCullDist);
       pedestrians.update(dt, physics.x, physics.z, 150);
 
-      cameraManager.update(physics, dt);
+      cameraManager.update(physics, dt, world.buildingLoader);
 
       streetTimer += dt;
       if (streetTimer > 0.35) {

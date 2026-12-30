@@ -26,24 +26,24 @@ export class CameraManager {
     if (mode === 'third') this.thirdPerson.initialized = false;
   }
 
-  update(vehicle, dt) {
+  update(vehicle, dt, buildingLoader = null) {
     if (this.mode === 'menu') {
       // Sweeping scenic orbit over the player auto on Cross Cut Road / Town Bus Stand
       this.menuAngle += dt * 0.16;
-      const dist = 16;
+      const dist = 14;
       this.camera.position.set(
         vehicle.x + Math.cos(this.menuAngle) * dist,
-        vehicle.y + 7.2 + Math.sin(this.menuAngle * 0.7) * 1.4,
+        vehicle.y + 6.4 + Math.sin(this.menuAngle * 0.7) * 1.1,
         vehicle.z + Math.sin(this.menuAngle) * dist
       );
-      this.camera.lookAt(vehicle.x, vehicle.y + 1.8, vehicle.z);
+      this.camera.lookAt(vehicle.x, vehicle.y + 1.5, vehicle.z);
       return;
     }
 
     if (this.mode === 'first') {
       this.firstPerson.update(this.camera, vehicle);
     } else {
-      this.thirdPerson.update(this.camera, vehicle, dt);
+      this.thirdPerson.update(this.camera, vehicle, dt, buildingLoader);
     }
   }
 }

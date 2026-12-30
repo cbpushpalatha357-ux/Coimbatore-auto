@@ -230,11 +230,14 @@ export class BuildingGenerator {
           }
         }
 
-        // Attach rich Tamil + English storefronts, awnings, blade signs & shop lighting
+        // Attach rich Tamil + English storefronts — dense along Cross Cut Road & commercial corridors!
+        const nearCrossCut = Math.abs(b.centroid[1] - 135) < 140 && b.centroid[0] > -900 && b.centroid[0] < 320;
         const isCommercialCorridor =
+          nearCrossCut ||
           b.category === 'commercial' ||
           (b.category === 'mixed_use' && Math.abs(b.centroid[1] - 135) < 280);
-        if ((isCommercialCorridor || (b.category === 'mixed_use' && seed % 4 === 0)) && storefrontCount < 22) {
+        const cap = nearCrossCut ? 40 : 22;
+        if ((isCommercialCorridor || (b.category === 'mixed_use' && seed % 4 === 0)) && storefrontCount < cap) {
           const nearbyShop = shopList.find(
             (s) => Math.hypot(s.pos[0] - b.centroid[0], s.pos[1] - b.centroid[1]) < 20
           );

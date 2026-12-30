@@ -1,25 +1,24 @@
 /**
  * FirstPersonCamera.js
- * Driver-eye cockpit camera inside the Gandhipuram auto-rickshaw (looking over the
- * handlebars, fare meter, and curved windshield!).
+ * Clean, unobstructed driver-eye cockpit camera looking squarely down the road
+ * over the straight-aligned dashboard, fare meter, and handlebars.
  */
-
-import * as THREE from 'three';
 
 export class FirstPersonCamera {
   update(camera, vehicle) {
     const fwdX = -Math.sin(vehicle.heading);
     const fwdZ = -Math.cos(vehicle.heading);
 
+    // Slightly forward & lower than roof crossbar so windshield fills cleanly & road ahead is wide open
     camera.position.set(
-      vehicle.x + fwdX * 0.05,
-      vehicle.y + 1.34,
-      vehicle.z + fwdZ * 0.05
+      vehicle.x + fwdX * 0.22,
+      vehicle.y + 1.24,
+      vehicle.z + fwdZ * 0.22
     );
     camera.lookAt(
-      vehicle.x + fwdX * 18,
-      vehicle.y + 1.24,
-      vehicle.z + fwdZ * 18
+      vehicle.x + fwdX * 26,
+      vehicle.y + 1.15,
+      vehicle.z + fwdZ * 26
     );
   }
 }

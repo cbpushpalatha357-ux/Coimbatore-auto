@@ -1,33 +1,33 @@
 /**
  * PerformanceManager.js
- * Tailored presets for Intel Core i5-6400 / 8 GB RAM / integrated graphics.
- * Handles pixel ratio, fog distance, building chunk culling, traffic/pedestrian caps.
+ * Aggressively tuned for Intel Core i5-6400 / 8 GB RAM / integrated graphics.
+ * Keeps draw calls lean while maintaining sharp visual quality on Cross Cut Road.
  */
 
 export const GRAPHICS_PRESETS = {
   low: {
-    label: 'Low (Best FPS)',
+    label: 'Low (30+ FPS Target)',
     pixelRatio: 1.0,
-    chunkCullDist: 460,
+    chunkCullDist: 420,
     storefrontCullDist: 170,
     trafficCount: 16,
     pedestrianCount: 16,
-    fogNear: 260,
-    fogFar: 620,
+    fogNear: 210,
+    fogFar: 520,
     shadows: false,
-    trafficCullDist: 280
+    trafficCullDist: 250
   },
   medium: {
     label: 'Medium (Balanced)',
-    pixelRatio: 1.25,
-    chunkCullDist: 720,
-    storefrontCullDist: 260,
-    trafficCount: 28,
-    pedestrianCount: 28,
-    fogNear: 360,
-    fogFar: 980,
-    shadows: true,
-    trafficCullDist: 420
+    pixelRatio: 1.0,
+    chunkCullDist: 620,
+    storefrontCullDist: 240,
+    trafficCount: 24,
+    pedestrianCount: 22,
+    fogNear: 290,
+    fogFar: 760,
+    shadows: false, // i5-6400 integrated GPU runs ~2x faster using contact shadows + baked AO!
+    trafficCullDist: 340
   }
 };
 

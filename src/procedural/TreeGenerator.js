@@ -84,11 +84,11 @@ export class TreeGenerator {
 
       const crownGeo = new THREE.IcosahedronGeometry(2.6, 1);
       crownGeo.scale(1.15, 0.72, 1.15);
-      const crownMat = new THREE.MeshStandardMaterial({ color: 0x3b6e35, roughness: 0.9 });
+      const crownMat = new THREE.MeshStandardMaterial({ color: 0x447c38, roughness: 0.88 });
       const crowns = new THREE.InstancedMesh(crownGeo, crownMat, neemSpots.length);
 
       const crown2Geo = new THREE.IcosahedronGeometry(1.9, 1);
-      const crown2Mat = new THREE.MeshStandardMaterial({ color: 0x4c8241, roughness: 0.9 });
+      const crown2Mat = new THREE.MeshStandardMaterial({ color: 0x568f45, roughness: 0.88 });
       const crowns2 = new THREE.InstancedMesh(crown2Geo, crown2Mat, neemSpots.length);
 
       neemSpots.forEach((p, idx) => {

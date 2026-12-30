@@ -26,15 +26,34 @@ export class TrafficAI {
     return Math.min(2.8, Math.max(1.3, this.edge.widthM * 0.24));
   }
 
-  update(dt, roadNetwork, terrain, playerX, playerZ) {
+  update(dt, roadNetwork, terrain, playerX, playerZ, allAgents = []) {
     // Slow down gently if directly approaching the player auto-rickshaw
     const distToPlayer = Math.hypot(this.x - playerX, this.z - playerZ);
     let desired = this.targetSpeed;
     if (distToPlayer < this.radius + 5.5) {
       const toPX = playerX - this.x;
       const toPZ = playerZ - this.z;
-      const dot = toPX * this.edge.dx + toPZ * this.edge.dz;
-      if (dot > 0) desired = 0;
+      if (toPX * this.edge.dx + toPZ * this.edge.dz > 0) desired = 0;
+    }
+
+    // Basic vehicle-to-vehicle spacing so NPC vehicles never ghost/overlap each other
+    if (desired > 0) {
+      for (let i = 0; i < allAgents.length; i++) {
+        const other = allAgents[i];
+        if (other === this || !other.mesh.visible) continue;
+        const dx = other.x - this.x;
+        const dz = other.z - this.z;
+        const d2 = dx * dx + dz * dz;
+        const minGap = this.radius + other.radius + 3.2;
+        if (d2 < minGap * minGap) {
+          const forwardDot = dx * this.edge.dx + dz * this.edge.dz;
+          if (forwardDot > 0) {
+            desired = Math.min(desired, other.speed * 0.7);
+            if (d2 < (this.radius + other.radius + 1.2) ** 2) desired = 0;
+            break;
+          }
+        }
+      }
     }
 
     this.speed += (desired - this.speed) * Math.min(1, dt * 4);

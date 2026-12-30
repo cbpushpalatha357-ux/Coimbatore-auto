@@ -87,11 +87,20 @@ export class ShopGenerator {
       seedIdx
     );
 
-    // Main fascia signboard
-    const board = new THREE.Mesh(new THREE.BoxGeometry(signW, signH, 0.14), signMat);
-    board.position.set(midX + nx * 0.24, baseY + 3.9, midZ + nz * 0.24);
+    // Main fascia signboard (double-sided box geometry with slightly thicker backing)
+    const board = new THREE.Mesh(new THREE.BoxGeometry(signW, signH, 0.16), signMat);
+    board.position.set(midX + nx * 0.26, baseY + 3.9, midZ + nz * 0.26);
     board.rotation.y = yaw;
     targetGroup.add(board);
+
+    // Secondary smaller upper-floor commercial signboard on taller buildings for Gandhipuram variety!
+    if ((building.heightM || 6) >= 8.5 && seedIdx % 2 === 0 && bestLen >= 7.5) {
+      const upperMat = this.signMats[(seedIdx + 5) % this.signMats.length];
+      const upperBoard = new THREE.Mesh(new THREE.BoxGeometry(signW * 0.62, 1.15, 0.12), upperMat);
+      upperBoard.position.set(midX + nx * 0.24, baseY + 7.1, midZ + nz * 0.24);
+      upperBoard.rotation.y = yaw;
+      targetGroup.add(upperBoard);
+    }
 
     // Sloped shop canopy/awning beneath the signboard + warm tube light strip
     if (bestLen >= 6.8) {
