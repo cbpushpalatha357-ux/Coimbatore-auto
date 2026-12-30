@@ -15,7 +15,7 @@ export class MainMenu {
         <div class="menu-stats">
           <span>💰 ₹${cash}</span>
           <span>🚕 ${tripsCompleted} Rides</span>
-          <span>📍 Cross Cut Rd • Town &amp; Central Bus Stands</span>
+          <span>👥 2,000 Pedestrians</span>
         </div>
         <button id="btn-play" class="btn-play">DRIVE AUTO</button>
         <div class="menu-row">
@@ -50,7 +50,7 @@ export class MainMenu {
   updateStats(cash, tripsCompleted) {
     const stats = this.el.querySelector('.menu-stats');
     if (stats) {
-      stats.innerHTML = `<span>💰 ₹${cash}</span><span>🚕 ${tripsCompleted} Rides</span><span>📍 Cross Cut Rd • Bus Stands</span>`;
+      stats.innerHTML = `<span>💰 ₹${cash}</span><span>🚕 ${tripsCompleted} Rides</span><span>👥 2,000 Pedestrians</span>`;
     }
   }
 

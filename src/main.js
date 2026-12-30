@@ -13,6 +13,7 @@ import { VehicleController } from './vehicle/VehicleController.js';
 import { CameraManager } from './camera/CameraManager.js';
 import { TrafficManager } from './traffic/TrafficManager.js';
 import { PedestrianManager } from './pedestrians/PedestrianManager.js';
+import { AssetPropLoader } from './procedural/AssetPropLoader.js';
 import { PassengerManager } from './missions/PassengerManager.js';
 import { MissionManager } from './missions/MissionManager.js';
 import { PerformanceManager } from './systems/PerformanceManager.js';
@@ -75,9 +76,16 @@ async function bootstrap() {
     traffic.populate(preset.trafficCount);
     scene.add(traffic.group);
 
+    // 2,000 Hybrid Pedestrians (real Animated Men/Women GLBs close + InstancedMesh crowd mid-range!)
     const pedestrians = new PedestrianManager(world.roadNetwork, world.terrain);
-    pedestrians.populate(preset.pedestrianCount);
+    pedestrians.setQuality(perf.quality === 'low');
+    pedestrians.populate(2000);
     scene.add(pedestrians.group);
+
+    // Real GLB Props (City Pack, Urban Clutter, Outdoor Decorations, Stylized Nature MegaKit)
+    const assetProps = new AssetPropLoader(world.terrain, world.buildingLoader);
+    scene.add(assetProps.group);
+    assetProps.loadAndPopulate(dataset.roads, dataset.trafficNodes || [], world.keyLocations).catch(() => {});
 
     // Passenger Pickup / Drop-Off Missions
     const passengerMgr = new PassengerManager(world.terrain);
@@ -131,6 +139,12 @@ async function bootstrap() {
       cameraManager.setMode(active ? 'third' : 'menu');
     };
 
+    const origPlayHorn = controller.playHorn.bind(controller);
+    controller.playHorn = () => {
+      origPlayHorn();
+      const yielded = traffic.honkAt(physics.x, physics.z);
+      if (yielded > 0 && hud) hud.showToast(`${yielded} vehicle${yielded > 1 ? 's' : ''} yielding!`, '#fde047');
+    };
     controller.onCameraToggle = toggleCamera;
     controller.onHeadlightToggle = toggleLights;
     controller.onRespawn = snapToNearestRoad;
@@ -149,7 +163,7 @@ async function bootstrap() {
         perf.applyToRenderer(renderer, scene, world.sunLight);
         const p = perf.getPreset();
         traffic.populate(p.trafficCount);
-        pedestrians.populate(p.pedestrianCount);
+        pedestrians.setQuality(q === 'low');
       },
       onTimeChange: (tod) => {
         saveSystem.setPreferences({ timeOfDay: tod });
@@ -221,7 +235,8 @@ async function bootstrap() {
 
       const p = perf.getPreset();
       traffic.update(dt, physics.x, physics.z, p.trafficCullDist);
-      pedestrians.update(dt, physics.x, physics.z, 150);
+      pedestrians.update(dt, physics.x, physics.z, perf.quality === 'low' ? 140 : 210);
+      assetProps.updateVisibility(physics.x, physics.z, perf.quality === 'low' ? 160 : 240);
 
       cameraManager.update(physics, dt, world.buildingLoader);
 

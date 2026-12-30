@@ -1,33 +1,45 @@
 /**
  * TrafficAI.js
  * Individual AI vehicle agent driving along directed Gandhipuram OSM edges
- * using Indian LEFT-HAND traffic lane offset.
+ * using Indian LEFT-hand traffic lane offset + collision spacing + horn-yield
+ * reaction (inspired by sim.ts's hornCleared mechanic!).
  */
 
 export class TrafficAI {
   constructor(mesh, edge, speedMps, type) {
     this.mesh = mesh;
     this.edge = edge;
-    this.t = 0; // progress along current edge (0..edge.len)
+    this.t = 0;
     this.targetSpeed = speedMps;
     this.speed = speedMps;
     this.type = type;
     this.x = edge.ax;
     this.z = edge.az;
     this.radius = mesh.userData.radius || 2.0;
+    this.hornYieldTimer = 0;
   }
 
   _laneOffset() {
-    // Indian LEFT-hand traffic: when looking along (dx, dz), LEFT in XZ right-handed Y-up
-    // is (+dz, -dx) because forward×up = right = (-dz, +dx), so left = (+dz, -dx).
+    // Indian LEFT-hand traffic: left in XZ right-handed Y-up = (+dz, -dx)
+    const yieldExtra = this.hornYieldTimer > 0 ? 1.15 : 0;
     if (this.edge.oneway === 'yes' && this.edge.widthM >= 10) {
-      return this.type === 'bus' ? 2.1 : (this.edge.id % 2 === 0 ? 1.8 : -1.8);
+      return (this.type === 'bus' ? 2.1 : (this.edge.id % 2 === 0 ? 1.8 : -1.4)) + yieldExtra;
     }
-    return Math.min(2.8, Math.max(1.3, this.edge.widthM * 0.24));
+    return Math.min(2.8, Math.max(1.3, this.edge.widthM * 0.24)) + yieldExtra;
+  }
+
+  reactToHorn(px, pz) {
+    const d = Math.hypot(this.x - px, this.z - pz);
+    if (d < 28) {
+      this.hornYieldTimer = 2.6;
+      return true;
+    }
+    return false;
   }
 
   update(dt, roadNetwork, terrain, playerX, playerZ, allAgents = []) {
-    // Slow down gently if directly approaching the player auto-rickshaw
+    if (this.hornYieldTimer > 0) this.hornYieldTimer = Math.max(0, this.hornYieldTimer - dt);
+
     const distToPlayer = Math.hypot(this.x - playerX, this.z - playerZ);
     let desired = this.targetSpeed;
     if (distToPlayer < this.radius + 5.5) {
@@ -36,7 +48,7 @@ export class TrafficAI {
       if (toPX * this.edge.dx + toPZ * this.edge.dz > 0) desired = 0;
     }
 
-    // Basic vehicle-to-vehicle spacing so NPC vehicles never ghost/overlap each other
+    // Vehicle-to-vehicle spacing (prevents ghosting/overlapping NPCs)
     if (desired > 0) {
       for (let i = 0; i < allAgents.length; i++) {
         const other = allAgents[i];
@@ -48,8 +60,8 @@ export class TrafficAI {
         if (d2 < minGap * minGap) {
           const forwardDot = dx * this.edge.dx + dz * this.edge.dz;
           if (forwardDot > 0) {
-            desired = Math.min(desired, other.speed * 0.7);
-            if (d2 < (this.radius + other.radius + 1.2) ** 2) desired = 0;
+            desired = Math.min(desired, other.speed * 0.72);
+            if (d2 < (this.radius + other.radius + 1.3) ** 2) desired = 0;
             break;
           }
         }
@@ -61,10 +73,7 @@ export class TrafficAI {
 
     if (this.t >= this.edge.len) {
       const nexts = roadNetwork.getNextEdges(this.edge);
-      if (nexts.length === 0) {
-        return false; // signal manager to respawn on a major corridor
-      }
-      // Prefer staying on same-priority/arterial roads for smoother city flow
+      if (nexts.length === 0) return false;
       const pick = nexts[Math.floor(Math.random() * nexts.length)];
       this.edge = pick;
       this.t = 0;
