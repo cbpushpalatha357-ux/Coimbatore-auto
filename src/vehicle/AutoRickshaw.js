@@ -1,0 +1,277 @@
+/**
+ * AutoRickshaw.js
+ * Hero Indian yellow-and-black auto-rickshaw:
+ *   - Loads the high-detail local GLB (/models/indian_auto_rickshaw.glb) with
+ *     MarigoldGarland, FareMeter, SteeringHandle, Headlights, TailLights & wheels.
+ *   - Auto-normalizes scale (~2.68 m length), grounding (y = 0), and forward axis (-Z).
+ *   - Adds soft dark radial contact-shadow decal underneath for grounded realism.
+ *   - Keeps lightweight procedural fallback visible until GLB finishes loading.
+ */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+function createContactShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(0,0,0,0.68)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.34)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+
+export class AutoRickshaw {
+  constructor() {
+    this.mesh = new THREE.Group();
+    this.mesh.name = 'player-auto-rickshaw';
+    this.fallbackGroup = new THREE.Group();
+    this.glbGroup = null;
+    this.wheels = [];
+    this.frontFork = null;
+    this.steeringWheelBar = null;
+    this.headlightSpot = null;
+    this.headlightLensMat = null;
+    this.brakeMats = [];
+    this.roofArrow = null;
+    this.passengerMesh = null;
+
+    this._buildContactShadow();
+    this._buildLightsAndArrow();
+    this._buildProceduralFallback();
+    this.mesh.add(this.fallbackGroup);
+    this._loadHeroGLB();
+  }
+
+  _buildContactShadow() {
+    const mat = new THREE.MeshBasicMaterial({
+      map: createContactShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.72
+    });
+    const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.35), mat);
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.set(0, 0.03, 0.04);
+    this.mesh.add(shadowPlane);
+  }
+
+  _buildLightsAndArrow() {
+    // Real headlight SpotLight (toggled with L or enabled in evening/night)
+    this.headlightSpot = new THREE.SpotLight(0xfff1c4, 0, 58, Math.PI * 0.24, 0.52, 1.15);
+    this.headlightSpot.position.set(0, 0.88, -1.42);
+    this.headlightSpot.target.position.set(0, 0.0, -24);
+    this.mesh.add(this.headlightSpot);
+    this.mesh.add(this.headlightSpot.target);
+
+    // Floating roof navigation chevron pointing to active pickup/drop-off
+    const arrowGeo = new THREE.ConeGeometry(0.32, 0.84, 4);
+    arrowGeo.rotateX(-Math.PI / 2);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.94 });
+    this.roofArrow = new THREE.Mesh(arrowGeo, arrowMat);
+    this.roofArrow.position.set(0, 2.58, 0);
+    this.roofArrow.visible = false;
+    this.mesh.add(this.roofArrow);
+  }
+
+  _buildProceduralFallback() {
+    const g = this.fallbackGroup;
+    const blackBody = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.42, metalness: 0.25 });
+    const yellowTrim = new THREE.MeshStandardMaterial({ color: 0xf4c414, roughness: 0.36, metalness: 0.16 });
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x1e2124, roughness: 0.88 });
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.22, metalness: 0.85 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.92 });
+    this.headlightLensMat = new THREE.MeshStandardMaterial({
+      color: 0xfff8d6,
+      emissive: 0xffe484,
+      emissiveIntensity: 0.4
+    });
+
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.22, 2.55), blackBody);
+    chassis.position.set(0, 0.36, 0.05);
+    g.add(chassis);
+    const rearLower = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.62, 1.48), yellowTrim);
+    rearLower.position.set(0, 0.76, 0.56);
+    g.add(rearLower);
+    const rearBack = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.74, 0.12), blackBody);
+    rearBack.position.set(0, 1.38, 1.24);
+    g.add(rearBack);
+    const frontApron = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.68, 0.72), yellowTrim);
+    frontApron.position.set(0, 0.76, -0.82);
+    g.add(frontApron);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.16, 2.22), canopyMat);
+    roof.position.set(0, 1.76, 0.18);
+    g.add(roof);
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.08, 2.02), yellowTrim);
+    roofCap.position.set(0, 1.85, 0.18);
+    g.add(roofCap);
+    const hl = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), this.headlightLensMat);
+    hl.rotation.y = Math.PI;
+    hl.position.set(0, 0.80, -1.36);
+    g.add(hl);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.10, 0.12), chrome);
+    bumper.position.set(0, 0.42, 1.36);
+    g.add(bumper);
+
+    const makeWheel = () => {
+      const wg = new THREE.Group();
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.13, 12), tireMat);
+      t.rotation.z = Math.PI / 2;
+      wg.add(t);
+      return wg;
+    };
+    this.frontFork = new THREE.Group();
+    this.frontFork.position.set(0, 0.24, -1.12);
+    const fw = makeWheel();
+    this.frontFork.add(fw);
+    g.add(this.frontFork);
+    this.wheels.push(fw);
+    for (const sx of [-0.62, 0.62]) {
+      const rw = makeWheel();
+      rw.position.set(sx, 0.24, 0.88);
+      g.add(rw);
+      this.wheels.push(rw);
+    }
+  }
+
+  _loadHeroGLB() {
+    const loader = new GLTFLoader();
+    loader.load(
+      '/models/indian_auto_rickshaw.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+
+        // Auto-detect forward direction from FrontWheel vs RearLeftWheel
+        let frontObj = null;
+        let rearObj = null;
+        let steerObj = null;
+        let handleObj = null;
+        const wheelNodes = [];
+        const tailMats = [];
+
+        model.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            // Subtle PBR polish: keep metal/paint snappy without wet-plastic glare
+            if (obj.material && obj.material.isMeshStandardMaterial) {
+              if (/body|cowl|yellow|roof|door/i.test(obj.name || '') || /paint|yellow/i.test(obj.material.name || '')) {
+                obj.material.roughness = Math.max(0.32, Math.min(0.68, obj.material.roughness ?? 0.42));
+              }
+            }
+          }
+          if (obj.name === 'FrontWheel') {
+            frontObj = obj;
+            wheelNodes.push(obj);
+          } else if (obj.name === 'RearLeftWheel' || obj.name === 'RearRightWheel') {
+            rearObj = rearObj || obj;
+            wheelNodes.push(obj);
+          } else if (obj.name === 'FrontSteering') {
+            steerObj = obj;
+          } else if (obj.name === 'SteeringHandle') {
+            handleObj = obj;
+          } else if (obj.name === 'TailLights') {
+            obj.traverse((c) => {
+              if (c.isMesh && c.material?.emissive) tailMats.push(c.material);
+            });
+          }
+        });
+
+        // Compute bounds & normalize to ~2.72 m length, wheels resting on y = 0
+        const rawBox = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        rawBox.getSize(size);
+        const horizMax = Math.max(size.x, size.z) || 2.7;
+        const scale = 2.72 / horizMax;
+        model.scale.setScalar(scale);
+        model.updateMatrixWorld(true);
+
+        // Rotate so FrontWheel points toward -Z (our physics forward vector)
+        if (frontObj && rearObj) {
+          const fp = new THREE.Vector3();
+          const rp = new THREE.Vector3();
+          frontObj.getWorldPosition(fp);
+          rearObj.getWorldPosition(rp);
+          const dx = fp.x - rp.x;
+          const dz = fp.z - rp.z;
+          const currentAngle = Math.atan2(dx, dz); // direction front currently points
+          model.rotation.y += Math.PI - currentAngle; // map onto -Z
+          model.updateMatrixWorld(true);
+        } else if (size.x > size.z) {
+          model.rotation.y = Math.PI / 2;
+          model.updateMatrixWorld(true);
+        }
+
+        const box = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= box.min.y;
+
+        this.glbGroup = model;
+        this.mesh.add(model);
+        this.fallbackGroup.visible = false;
+
+        // Bind live wheel spin, steering fork, handlebars & brake lights to the hero GLB
+        this.wheels = wheelNodes;
+        this.frontFork = steerObj;
+        this.steeringWheelBar = handleObj;
+        if (tailMats.length > 0) this.brakeMats = tailMats;
+
+        // Add subtle seated passenger indicator inside the hero auto when riding
+        this.passengerMesh = new THREE.Group();
+        const pTorso = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.48, 0.26),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.85 })
+        );
+        pTorso.position.set(0.14, 1.02, 0.56);
+        const pHead = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.8 })
+        );
+        pHead.position.set(0.14, 1.40, 0.56);
+        this.passengerMesh.add(pTorso, pHead);
+        this.passengerMesh.visible = false;
+        this.mesh.add(this.passengerMesh);
+      },
+      undefined,
+      () => {
+        // Silently keep procedural auto fallback if GLB load fails
+      }
+    );
+  }
+
+  setHeadlights(on) {
+    if (this.headlightSpot) this.headlightSpot.intensity = on ? 65 : 0;
+    if (this.headlightLensMat) this.headlightLensMat.emissiveIntensity = on ? 2.2 : 0.35;
+  }
+
+  setBraking(braking) {
+    for (const bm of this.brakeMats) {
+      if (bm.emissive) {
+        bm.emissive.setHex(0xff2222);
+        bm.emissiveIntensity = braking ? 2.0 : 0.2;
+      }
+    }
+  }
+
+  setHasPassenger(has) {
+    if (this.passengerMesh) this.passengerMesh.visible = Boolean(has);
+  }
+
+  updateVisuals(speed, steerAngle, dt) {
+    const wheelDelta = -(speed / 0.24) * dt;
+    for (const w of this.wheels) {
+      w.rotation.x += wheelDelta;
+    }
+    if (this.frontFork) this.frontFork.rotation.y = steerAngle * 0.55;
+    if (this.steeringWheelBar) this.steeringWheelBar.rotation.y = steerAngle * 0.5;
+  }
+}

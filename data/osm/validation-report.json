@@ -1,0 +1,191 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-12-30T13:49:39.460Z",
+  "boundary": {
+    "id": "provisional-gandhipuram-core",
+    "isOfficialBoundary": false,
+    "widthM": 1957.56,
+    "heightM": 1506.43,
+    "areaKm2": 2.949
+  },
+  "elevation": {
+    "source": "Open-Meteo Elevation API (Copernicus DEM GLO-90, ~90m)",
+    "minElevationM": 418,
+    "maxElevationM": 432,
+    "reliefM": 14
+  },
+  "roads": {
+    "totalDrivable": 551,
+    "totalFootwaysAndPaths": 6,
+    "bridgeOrElevatedSegments": 21,
+    "onewaySummary": {
+      "yes": 110,
+      "reverse": 0,
+      "no": 11,
+      "unmapped": 430
+    },
+    "connectivity": {
+      "totalGraphNodes": 1984,
+      "intersections": 594,
+      "deadEnds": 214,
+      "componentCount": 6,
+      "largestComponentNodes": 1894,
+      "largestComponentSharePct": 95.5
+    },
+    "requiredRoadCoverage": {
+      "Cross Cut Road": {
+        "found": true,
+        "segments": 2,
+        "onewayYes": 2,
+        "onewayReverse": 0,
+        "onewayNo": 0,
+        "onewayUnmapped": 0,
+        "explicitWidthCount": 0
+      },
+      "100 Feet Road": {
+        "found": true,
+        "segments": 6,
+        "onewayYes": 6,
+        "onewayReverse": 0,
+        "onewayNo": 0,
+        "onewayUnmapped": 0,
+        "explicitWidthCount": 0
+      },
+      "Dr. Nanjappa Road": {
+        "found": true,
+        "segments": 6,
+        "onewayYes": 6,
+        "onewayReverse": 0,
+        "onewayNo": 0,
+        "onewayUnmapped": 0,
+        "explicitWidthCount": 0
+      },
+      "Bharathiar Road": {
+        "found": true,
+        "segments": 3,
+        "onewayYes": 3,
+        "onewayReverse": 0,
+        "onewayNo": 0,
+        "onewayUnmapped": 0,
+        "explicitWidthCount": 0
+      },
+      "Sathy Road": {
+        "found": true,
+        "segments": 17,
+        "onewayYes": 15,
+        "onewayReverse": 0,
+        "onewayNo": 0,
+        "onewayUnmapped": 2,
+        "explicitWidthCount": 0
+      },
+      "Power House Road": {
+        "found": true,
+        "segments": 6,
+        "onewayYes": 6,
+        "onewayReverse": 0,
+        "onewayNo": 0,
+        "onewayUnmapped": 0,
+        "explicitWidthCount": 0
+      }
+    },
+    "crossCutAudit": {
+      "segmentCount": 2,
+      "onewayBreakdown": {
+        "yes": 2,
+        "reverse": 0,
+        "no": 0,
+        "unmapped": 0
+      },
+      "note": "Cross Cut Road one-way traffic in Coimbatore is enforced by Coimbatore City Police / District Gazette notices; unmapped segments must be cross-checked before locking Stage 8 AI traffic directions."
+    }
+  },
+  "buildings": {
+    "total": 4222,
+    "namedCount": 18,
+    "totalFootprintAreaKm2": 0.912,
+    "heightSources": {
+      "osm_height": 90,
+      "osm_levels": 9,
+      "estimated_building_type": 4123
+    },
+    "categories": {
+      "mixed_use": 1774,
+      "transit": 5,
+      "religious": 2,
+      "residential": 2422,
+      "commercial": 18,
+      "civic": 1
+    },
+    "degenerateCount": 0,
+    "arterialNodesInsideSolidBuilding": 0,
+    "encroachingOnRoadCarriageway": 0,
+    "roadClearanceAdjusted": 812,
+    "removedOnRoadBuildings": 8
+  },
+  "landmarks": {
+    "total": 51,
+    "requiredCoverage": {
+      "Gandhipuram Central Bus Stand": {
+        "found": true,
+        "landmarkMatches": 1,
+        "totalNameMatches": 2,
+        "sample": {
+          "osmId": "way/506390719",
+          "name": "Gandhipuram Central Bus Stand",
+          "pos": [
+            -91.5,
+            448.67
+          ]
+        }
+      },
+      "Gandhipuram Town Bus Stand": {
+        "found": true,
+        "landmarkMatches": 2,
+        "totalNameMatches": 2,
+        "sample": {
+          "osmId": "way/66252745",
+          "name": "Gandhipuram Town Bus Stand",
+          "pos": [
+            180.62,
+            193.87
+          ]
+        }
+      },
+      "Rajaji Statue": {
+        "found": true,
+        "landmarkMatches": 1,
+        "totalNameMatches": 1,
+        "sample": {
+          "osmId": "node/803667863",
+          "name": "Rajaji Statue",
+          "pos": [
+            103.08,
+            153.13
+          ]
+        }
+      },
+      "Power House": {
+        "found": true,
+        "landmarkMatches": 0,
+        "totalNameMatches": 11,
+        "sample": null
+      }
+    }
+  },
+  "shops": {
+    "total": 62,
+    "namedCount": 53,
+    "tamilNamedCount": 0
+  },
+  "trafficInfrastructure": {
+    "signals": 13,
+    "crossings": 1,
+    "busStops": 18,
+    "roundabouts": 1,
+    "mappedTrees": 1,
+    "parksAndGardens": 1,
+    "parkingAreas": 3
+  },
+  "errors": [],
+  "warnings": []
+}

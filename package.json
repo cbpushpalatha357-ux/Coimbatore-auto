@@ -1,0 +1,20 @@
+{
+  "name": "coimbatore-auto-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Real-world 3D Gandhipuram, Coimbatore auto-rickshaw driving simulator built on OpenStreetMap data and Three.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "import:osm": "node scripts/import-gandhipuram.mjs",
+    "validate:geo": "node scripts/import-gandhipuram.mjs --offline"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7"
+  }
+}

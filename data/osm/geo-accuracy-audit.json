@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-30T13:49:39.870Z",
+  "projectionRoundTripMaxErrorM": 0.000026,
+  "roadsMatchedToRawOSM": "551 / 551",
+  "maxRoadVertexDriftM": 0,
+  "buildingAlignment": {
+    "totalGameBuildings": 4222,
+    "unadjustedBuildingsMaxCentroidShiftM": 0.0071,
+    "unadjustedBuildingsMaxRotationDiffDeg": 0.0029,
+    "roadClearanceAdjustedCount": 812,
+    "roadClearanceMaxShiftM": 12.36
+  },
+  "landmarkDistanceChecks": [
+    {
+      "pair": "Town Bus Stand <-> Central Bus Stand",
+      "haversineM": 376.13,
+      "gameMetricM": 375.45,
+      "diffM": 0.68,
+      "diffPct": 0.181
+    },
+    {
+      "pair": "Town Bus Stand <-> Rajaji Statue",
+      "haversineM": 87.59,
+      "gameMetricM": 87.59,
+      "diffM": 0,
+      "diffPct": 0.004
+    },
+    {
+      "pair": "Central Bus Stand <-> Rajaji Statue",
+      "haversineM": 362.45,
+      "gameMetricM": 361.22,
+      "diffM": 1.23,
+      "diffPct": 0.338
+    },
+    {
+      "pair": "Town Bus Stand <-> Omni Bus Stand",
+      "haversineM": 746.05,
+      "gameMetricM": 742.61,
+      "diffM": 3.44,
+      "diffPct": 0.462
+    },
+    {
+      "pair": "Town Bus Stand <-> Intercity Bus Stand",
+      "haversineM": 116.97,
+      "gameMetricM": 116.76,
+      "diffM": 0.2,
+      "diffPct": 0.175
+    }
+  ],
+  "remainingCarriagewayEncroachments": [],
+  "missingAttributes": {
+    "roadsMissingExplicitWidth": 551,
+    "roadsMissingOnewayTag": 430,
+    "roadsMissingSidewalkTag": 538,
+    "roadsMissingSurfaceTag": 461,
+    "buildingsMissingHeightAndLevels": 4123,
+    "buildingsMissingName": 4204,
+    "shopsMissingTamilName": 62,
+    "mappedTreesCount": 1,
+    "mappedCrossingsCount": 1
+  }
+}

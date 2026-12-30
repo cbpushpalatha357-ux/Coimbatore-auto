@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+Thumbs.db
+
+# Large raw source asset packs (142 MB); active GLBs used by the game are in public/models/
+assets/
