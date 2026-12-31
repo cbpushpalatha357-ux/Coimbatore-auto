@@ -148,6 +148,7 @@ export class BuildingGenerator {
     const tankBluePositions = [];
     const headroomPositions = [];
     const acPositions = [];
+    const ledgePositions = [];
 
     for (const def of chunkDefs) {
       const chunkGroup = new THREE.Group();
@@ -204,8 +205,8 @@ export class BuildingGenerator {
           }
         }
 
-        // Exterior wall-mounted AC units on longest facade (iconic Indian facade detail!)
-        if (b.areaM2 > 55 && hM >= 5.8 && seed % 3 === 0) {
+        // Exterior wall-mounted AC units & projecting concrete chajja / balcony ledges
+        if (b.areaM2 > 50 && hM >= 5.2) {
           let bestLen = 0;
           let bestA = null;
           let bestB = null;
@@ -215,31 +216,49 @@ export class BuildingGenerator {
             const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
             if (l > bestLen) { bestLen = l; bestA = a; bestB = c; }
           }
-          if (bestA && bestLen > 6) {
+          if (bestA && bestLen > 5.5) {
             const mx = (bestA[0] + bestB[0]) * 0.5;
             const mz = (bestA[1] + bestB[1]) * 0.5;
             let nx = -(bestB[1] - bestA[1]) / bestLen;
             let nz = (bestB[0] - bestA[0]) / bestLen;
             if (nx * (mx - b.centroid[0]) + nz * (mz - b.centroid[1]) < 0) { nx = -nx; nz = -nz; }
-            acPositions.push({
-              x: mx + nx * 0.28,
-              y: baseY + 4.8 + (seed % 2) * 2.8,
-              z: mz + nz * 0.28,
-              yaw: Math.atan2(nx, nz)
-            });
+            const yaw = Math.atan2(nx, nz);
+
+            if (seed % 3 === 0) {
+              acPositions.push({
+                x: mx + nx * 0.28,
+                y: baseY + 4.8 + (seed % 2) * 2.8,
+                z: mz + nz * 0.28,
+                yaw
+              });
+            }
+            // Projecting floor cornice / sunshade balcony slab (gives real 3D relief!)
+            if (seed % 2 === 0 && bestLen >= 6.5) {
+              const floors = Math.min(3, Math.floor(hM / 3.4));
+              for (let fl = 1; fl <= floors; fl++) {
+                ledgePositions.push({
+                  x: mx + nx * 0.34,
+                  y: baseY + fl * 3.35,
+                  z: mz + nz * 0.34,
+                  yaw,
+                  w: Math.min(bestLen * 0.78, 12.5)
+                });
+              }
+            }
           }
         }
 
         // Attach rich Tamil + English storefronts — dense along Cross Cut Road & commercial corridors!
-        const nearCrossCut = Math.abs(b.centroid[1] - 135) < 140 && b.centroid[0] > -900 && b.centroid[0] < 320;
+        const nearCrossCut = Math.abs(b.centroid[1] - 135) < 280 && b.centroid[0] > -960 && b.centroid[0] < 500;
         const isCommercialCorridor =
           nearCrossCut ||
           b.category === 'commercial' ||
-          (b.category === 'mixed_use' && Math.abs(b.centroid[1] - 135) < 280);
-        const cap = nearCrossCut ? 40 : 22;
-        if ((isCommercialCorridor || (b.category === 'mixed_use' && seed % 4 === 0)) && storefrontCount < cap) {
+          b.category === 'mixed_use' ||
+          seed % 3 === 0;
+        const cap = nearCrossCut ? 78 : 42;
+        if (isCommercialCorridor && storefrontCount < cap) {
           const nearbyShop = shopList.find(
-            (s) => Math.hypot(s.pos[0] - b.centroid[0], s.pos[1] - b.centroid[1]) < 20
+            (s) => Math.hypot(s.pos[0] - b.centroid[0], s.pos[1] - b.centroid[1]) < 24
           );
           this.shopGenerator.attachStorefront(storefrontGroup, b, seed, nearbyShop || null);
           storefrontCount++;
@@ -323,6 +342,20 @@ export class BuildingGenerator {
       });
       acInst.name = 'facade-ac-units';
       root.add(acInst);
+    }
+
+    if (ledgePositions.length > 0) {
+      const ledgeGeo = new THREE.BoxGeometry(1, 0.24, 0.72);
+      const ledgeInst = new THREE.InstancedMesh(ledgeGeo, this.materials.get('concrete'), ledgePositions.length);
+      ledgePositions.forEach((p, idx) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, p.yaw, 0);
+        dummy.scale.set(p.w, 1, 1);
+        dummy.updateMatrix();
+        ledgeInst.setMatrixAt(idx, dummy.matrix);
+      });
+      ledgeInst.name = 'facade-chajja-ledges';
+      root.add(ledgeInst);
     }
 
     return { root, chunks };

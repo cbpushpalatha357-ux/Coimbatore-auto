@@ -43,6 +43,13 @@ export class SaveSystem {
     this.save();
   }
 
+  applyFine(amount) {
+    const deducted = Math.min(this.data.cash, Math.max(0, Math.round(amount)));
+    this.data.cash = Math.max(0, this.data.cash - deducted);
+    this.save();
+    return deducted;
+  }
+
   setPreferences({ quality, timeOfDay }) {
     if (quality) this.data.quality = quality;
     if (timeOfDay) this.data.timeOfDay = timeOfDay;

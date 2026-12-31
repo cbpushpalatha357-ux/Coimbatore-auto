@@ -8,26 +8,38 @@ export const GRAPHICS_PRESETS = {
   low: {
     label: 'Low (30+ FPS Target)',
     pixelRatio: 1.0,
-    chunkCullDist: 420,
-    storefrontCullDist: 170,
-    trafficCount: 18,
+    chunkCullDist: 460,
+    storefrontCullDist: 280,
+    trafficCount: 2000,
     pedestrianCount: 2000,
-    fogNear: 210,
-    fogFar: 520,
+    fogNear: 240,
+    fogFar: 620,
     shadows: false,
-    trafficCullDist: 250
+    trafficCullDist: 280
   },
   medium: {
     label: 'Medium (Balanced)',
     pixelRatio: 1.0,
-    chunkCullDist: 620,
-    storefrontCullDist: 240,
-    trafficCount: 28,
+    chunkCullDist: 660,
+    storefrontCullDist: 380,
+    trafficCount: 2000,
     pedestrianCount: 2000,
-    fogNear: 290,
-    fogFar: 760,
+    fogNear: 320,
+    fogFar: 820,
     shadows: false, // i5-6400 integrated GPU runs ~2x faster using contact shadows + baked AO!
-    trafficCullDist: 340
+    trafficCullDist: 380
+  },
+  high: {
+    label: 'High (Crowded)',
+    pixelRatio: 1.25,
+    chunkCullDist: 780,
+    storefrontCullDist: 460,
+    trafficCount: 2000,
+    pedestrianCount: 2000,
+    fogNear: 360,
+    fogFar: 920,
+    shadows: true,
+    trafficCullDist: 450
   }
 };
 

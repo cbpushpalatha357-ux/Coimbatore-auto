@@ -81,11 +81,17 @@ export class VehiclePhysics {
       nextZ = Math.max(localBounds.minZ + pad, Math.min(localBounds.maxZ - pad, nextZ));
     }
 
-    // Collision resolution against real OSM building footprints
-    const col = buildingLoader.resolveCircle(nextX, nextZ, this.radius);
+    // Collision resolution against real OSM building footprints (tangent slide, never dead-stop scrape!)
+    const col = buildingLoader.resolveCircle(nextX, nextZ, 0.88);
     this.collided = col.hit;
     if (col.hit) {
-      this.speed *= 0.45;
+      const px = col.x - nextX;
+      const pz = col.z - nextZ;
+      const pl = Math.hypot(px, pz) || 1;
+      const headOn = -(fwdX * (px / pl) + fwdZ * (pz / pl));
+      // Only brake strongly if driving head-on into a building; glide along side scrapes
+      if (headOn > 0.55) this.speed *= 0.45;
+      else if (headOn > 0.1) this.speed *= 0.88;
       nextX = col.x;
       nextZ = col.z;
     }

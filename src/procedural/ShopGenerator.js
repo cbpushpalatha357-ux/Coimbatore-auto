@@ -17,6 +17,7 @@ export class ShopGenerator {
       materials.createSignMaterial(s.ta, s.en, { bg: s.bg, fg: s.fg, sub: s.sub, width: 384, height: 112 })
     );
     this.customSignMats = new Map();
+    this.maxCustomSigns = 24;
     this.awningMats = [
       new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.72, side: THREE.DoubleSide }),
       new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.72, side: THREE.DoubleSide }),
@@ -28,21 +29,35 @@ export class ShopGenerator {
 
   _getSignMatForName(name, taName, seedIdx) {
     if (name && name.length >= 3 && name.length <= 36) {
-      if (!this.customSignMats.has(name)) {
-        const tmpl = GENERIC_SHOP_SIGNS[seedIdx % GENERIC_SHOP_SIGNS.length];
-        this.customSignMats.set(
-          name,
-          this.materials.createSignMaterial(taName || '', name.toUpperCase(), {
-            bg: tmpl.bg,
-            fg: tmpl.fg,
-            width: 384,
-            height: 108
-          })
-        );
+      if (this.customSignMats.has(name)) {
+        return this.customSignMats.get(name);
       }
-      return this.customSignMats.get(name);
+      if (this.customSignMats.size < this.maxCustomSigns) {
+        const tmpl = GENERIC_SHOP_SIGNS[seedIdx % GENERIC_SHOP_SIGNS.length];
+        const mat = this.materials.createSignMaterial(taName || '', name.toUpperCase(), {
+          bg: tmpl.bg,
+          fg: tmpl.fg,
+          width: 384,
+          height: 108
+        });
+        this.customSignMats.set(name, mat);
+        return mat;
+      }
     }
     return this.signMats[seedIdx % this.signMats.length];
+  }
+
+  setNightMode(intensity) {
+    const t = Math.max(0, Math.min(1, intensity));
+    const col = new THREE.Color(0xffe29e).lerp(new THREE.Color(0xffffff), t * 0.45);
+    this.lightStripMat.color.copy(col);
+    const signGlow = 0.22 + t * 0.85;
+    for (const m of this.signMats) {
+      m.emissiveIntensity = signGlow;
+    }
+    for (const m of this.customSignMats.values()) {
+      m.emissiveIntensity = signGlow;
+    }
   }
 
   attachStorefront(targetGroup, building, seedIdx, mappedShop = null) {
@@ -109,6 +124,7 @@ export class ShopGenerator {
         this.awningMats[seedIdx % this.awningMats.length]
       );
       canopy.position.set(midX + nx * 0.62, baseY + 2.95, midZ + nz * 0.62);
+      canopy.rotation.order = 'YXZ';
       canopy.rotation.y = yaw;
       canopy.rotation.x = 0.22;
       targetGroup.add(canopy);

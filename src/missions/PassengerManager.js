@@ -48,22 +48,28 @@ export class PassengerManager {
     this.waitingNpc.visible = false;
   }
 
-  showPickup(x, z) {
+  showPickup(x, z, pedX = null, pedZ = null, lookYaw = 0) {
     const y = this.terrain.sampleHeight(x, z);
+    const wx = pedX !== null ? pedX : x + 3.2;
+    const wz = pedZ !== null ? pedZ : z;
+    const wy = this.terrain.sampleHeight(wx, wz);
     this.hideAll();
-    this.pickupRing.position.set(x, y + 0.24, z);
-    this.pickupBeam.position.set(x, y + 14.2, z);
-    this.waitingNpc.position.set(x + 2.2, y + 0.12, z);
+    this.pickupRing.position.set(x, y + 0.22, z);
+    this.pickupBeam.position.set(wx, wy + 14.2, wz);
+    this.waitingNpc.position.set(wx, wy + 0.18, wz);
+    this.waitingNpc.rotation.y = lookYaw;
     this.pickupRing.visible = true;
     this.pickupBeam.visible = true;
     this.waitingNpc.visible = true;
   }
 
-  showDropoff(x, z) {
-    const y = this.terrain.sampleHeight(x, z);
+  showDropoff(x, z, curbX = null, curbZ = null) {
+    const rx = curbX !== null ? curbX : x;
+    const rz = curbZ !== null ? curbZ : z;
+    const y = this.terrain.sampleHeight(rx, rz);
     this.hideAll();
-    this.dropoffRing.position.set(x, y + 0.24, z);
-    this.dropoffBeam.position.set(x, y + 16.2, z);
+    this.dropoffRing.position.set(rx, y + 0.22, rz);
+    this.dropoffBeam.position.set(rx, y + 16.2, rz);
     this.dropoffRing.visible = true;
     this.dropoffBeam.visible = true;
   }

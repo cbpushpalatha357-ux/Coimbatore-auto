@@ -156,12 +156,37 @@ export class RoadNetworkLoader {
     return best;
   }
 
-  /** Returns outgoing traffic edges at node `nodeId`, excluding immediate U-turns if possible. */
+  /** Returns outgoing traffic edges at node `nodeId`, excluding immediate U-turns if possible.
+   *  If a filtered core node dead-ends, seamlessly bridges to the nearest forward-aligned edge. */
   getNextEdges(edge) {
     const node = this.nodes.get(edge.to);
-    if (!node || node.edges.length === 0) return [];
-    const nonUTurn = node.edges.filter((e) => e.to !== edge.from);
-    return nonUTurn.length > 0 ? nonUTurn : node.edges;
+    if (node && node.edges.length > 0) {
+      const nonUTurn = node.edges.filter((e) => e.to !== edge.from);
+      if (nonUTurn.length > 0) return nonUTurn;
+      return node.edges;
+    }
+
+    // Spatial bridge fallback for boundary / clipped core-map intersections
+    let best = [];
+    let bestD2 = 36 * 36;
+    let closestEdge = null;
+    for (let i = 0; i < this.edges.length; i++) {
+      const cand = this.edges[i];
+      if (cand === edge || cand.priority < 5 || cand.len < 6) continue;
+      if (cand.to === edge.from && cand.from === edge.to) continue;
+      const dx = cand.ax - edge.bx;
+      const dz = cand.az - edge.bz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) {
+        const dot = cand.dx * edge.dx + cand.dz * edge.dz;
+        if (dot > -0.35) {
+          bestD2 = d2;
+          closestEdge = cand;
+        }
+      }
+    }
+    if (closestEdge) best.push(closestEdge);
+    return best;
   }
 
   /** Picks a drivable major road edge suitable for spawning AI traffic. */

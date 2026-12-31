@@ -37,7 +37,10 @@ export class AutoRickshaw {
     this.frontFork = null;
     this.steeringWheelBar = null;
     this.headlightSpot = null;
+    this.headlightBeam = null;
     this.headlightLensMat = null;
+    this.lightRig = new THREE.Group();
+    this.lightRig.name = 'auto-headlight-rig';
     this.brakeMats = [];
     this.roofArrow = null;
     this.passengerMesh = null;
@@ -64,11 +67,45 @@ export class AutoRickshaw {
   }
 
   _buildLightsAndArrow() {
-    this.headlightSpot = new THREE.SpotLight(0xfff1c4, 0, 56, Math.PI * 0.24, 0.52, 1.15);
-    this.headlightSpot.position.set(0, 0.88, -1.42);
-    this.headlightSpot.target.position.set(0, 0.0, -24);
-    this.mesh.add(this.headlightSpot);
-    this.mesh.add(this.headlightSpot.target);
+    this.headlightSpot = new THREE.SpotLight(0xfff1c4, 0, 68, Math.PI * 0.28, 0.48, 1.05);
+    this.headlightSpot.position.set(0, 0.92, -1.45);
+    this.headlightSpot.target.position.set(0, 0.0, -28);
+    this.lightRig.add(this.headlightSpot);
+    this.lightRig.add(this.headlightSpot.target);
+
+    // Lightweight soft ground headlight beam cone (attached to lightRig so it stays ON in cockpit view!)
+    const beamCanvas = document.createElement('canvas');
+    beamCanvas.width = 128;
+    beamCanvas.height = 128;
+    const bctx = beamCanvas.getContext('2d');
+    const bg = bctx.createLinearGradient(64, 124, 64, 4);
+    bg.addColorStop(0, 'rgba(255, 244, 200, 0.52)');
+    bg.addColorStop(0.45, 'rgba(255, 232, 168, 0.28)');
+    bg.addColorStop(1, 'rgba(255, 224, 140, 0)');
+    bctx.fillStyle = bg;
+    bctx.beginPath();
+    bctx.moveTo(42, 124);
+    bctx.lineTo(86, 124);
+    bctx.lineTo(124, 6);
+    bctx.lineTo(4, 6);
+    bctx.closePath();
+    bctx.fill();
+    const beamTex = new THREE.CanvasTexture(beamCanvas);
+    beamTex.colorSpace = THREE.SRGBColorSpace;
+    this.headlightBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.8, 22.0),
+      new THREE.MeshBasicMaterial({
+        map: beamTex,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.headlightBeam.rotation.x = -Math.PI / 2;
+    this.headlightBeam.position.set(0, 0.16, -12.0);
+    this.headlightBeam.visible = false;
+    this.lightRig.add(this.headlightBeam);
 
     const arrowGeo = new THREE.ConeGeometry(0.28, 0.76, 4);
     arrowGeo.rotateX(-Math.PI / 2);
@@ -77,6 +114,11 @@ export class AutoRickshaw {
     this.roofArrow.position.set(0, 2.48, 0);
     this.roofArrow.visible = false;
     this.mesh.add(this.roofArrow);
+  }
+
+  syncLightRig(x, y, z, heading) {
+    this.lightRig.position.set(x, y, z);
+    this.lightRig.rotation.y = heading;
   }
 
   _buildProceduralFallback() {
@@ -264,8 +306,9 @@ export class AutoRickshaw {
   }
 
   setHeadlights(on) {
-    if (this.headlightSpot) this.headlightSpot.intensity = on ? 65 : 0;
-    if (this.headlightLensMat) this.headlightLensMat.emissiveIntensity = on ? 2.2 : 0.35;
+    if (this.headlightSpot) this.headlightSpot.intensity = on ? 85 : 0;
+    if (this.headlightBeam) this.headlightBeam.visible = Boolean(on);
+    if (this.headlightLensMat) this.headlightLensMat.emissiveIntensity = on ? 2.4 : 0.35;
   }
 
   setBraking(braking) {

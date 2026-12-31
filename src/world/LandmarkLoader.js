@@ -10,6 +10,7 @@
  */
 
 import * as THREE from 'three';
+import { VehicleGenerator } from '../procedural/VehicleGenerator.js';
 
 export class LandmarkLoader {
   constructor(materials, terrain) {
@@ -24,35 +25,11 @@ export class LandmarkLoader {
     const landmarks = dataset.landmarks || [];
     const roads = dataset.roads || [];
 
-    // Helper: create a simple TNSTC parked bus shell (for depot/stand atmosphere)
+    // Helper: detailed canvas-textured TNSTC / SETC parked bus for depot/stand atmosphere
+    let busIdx = 0;
     const makeParkedBus = (x, y, z, rotY, bodyColor = 0x15803d) => {
-      const bus = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(2.45, 2.35, 9.4),
-        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, metalness: 0.15 })
-      );
-      body.position.y = 1.65;
-      bus.add(body);
-      const top = new THREE.Mesh(
-        new THREE.BoxGeometry(2.48, 0.72, 9.42),
-        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5 })
-      );
-      top.position.y = 2.6;
-      bus.add(top);
-      const win = new THREE.Mesh(
-        new THREE.BoxGeometry(2.5, 0.7, 7.6),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.4 })
-      );
-      win.position.y = 2.15;
-      bus.add(win);
-      const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.28, 10);
-      wheelGeo.rotateZ(Math.PI / 2);
-      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
-      for (const [wx, wz] of [[-1.18, 2.8], [1.18, 2.8], [-1.18, -2.8], [1.18, -2.8]]) {
-        const wh = new THREE.Mesh(wheelGeo, wheelMat);
-        wh.position.set(wx, 0.45, wz);
-        bus.add(wh);
-      }
+      const type = bodyColor === 0x15803d || bodyColor === 0x16a34a ? 'tnstc_city_bus' : 'mofussil_bus';
+      const bus = VehicleGenerator.createVehicle(type, busIdx++, bodyColor);
       bus.position.set(x, y, z);
       bus.rotation.y = rotY;
       return bus;
@@ -284,10 +261,18 @@ export class LandmarkLoader {
       this.keyLocations.push({ id: 'power_house', name: 'Power House', ta: 'பவர் ஹவுஸ்', x: p[0], z: p[1] });
     }
 
-    // Add Cross Cut Road & other mapped landmark pickup destinations
-    const cc = roads.find((r) => /cross\s*cut/i.test(r.name));
-    if (cc) {
-      const m = cc.points[Math.floor(cc.points.length * 0.35)];
+    // Add Cross Cut Road commercial stops along the LONGEST main corridor so pickups sit cleanly ahead!
+    const ccSegments = roads
+      .filter((r) => /cross\s*cut/i.test(r.name) && r.points.length >= 2)
+      .sort((a, b) => b.points.length - a.points.length);
+    const cc = ccSegments[0];
+    if (cc && cc.points.length >= 16) {
+      const m1 = cc.points[Math.floor(cc.points.length * 0.40)]; // ~180m ahead of spawn!
+      this.keyLocations.push({ id: 'cross_cut_market', name: 'Cross Cut Market', ta: 'கிராஸ் கட் மார்க்கெட்', x: m1[0], z: m1[1] });
+      const m2 = cc.points[Math.floor(cc.points.length * 0.68)]; // ~420m ahead of spawn!
+      this.keyLocations.push({ id: 'cross_cut_west', name: 'Cross Cut West', ta: 'கிராஸ் கட் மேற்கு', x: m2[0], z: m2[1] });
+    } else if (cc) {
+      const m = cc.points[Math.floor(cc.points.length * 0.5)];
       this.keyLocations.push({ id: 'cross_cut', name: 'Cross Cut Road', ta: 'கிராஸ் கட் ரோடு', x: m[0], z: m[1] });
     }
     const omni = landmarks.find((l) => /omni\s*bus/i.test(l.name));

@@ -73,6 +73,7 @@ export class MaterialGenerator {
   constructor() {
     this.textures = [];
     this.materials = new Map();
+    this.signMaterials = [];
     this._initSharedMaterials();
   }
 
@@ -99,19 +100,26 @@ export class MaterialGenerator {
     rctx.fillStyle = '#e0e0e0'; // ~0.88 dull dry asphalt
     rctx.fillRect(0, 0, aSize, aSize);
 
-    // Large patches (tar repairs & slight wear)
-    for (let i = 0; i < 24; i++) {
+    // Organic irregular worn tar patches & subtle sheen variation (no repetitive round circles!)
+    for (let i = 0; i < 18; i++) {
       const px = randA() * aSize;
       const py = randA() * aSize;
-      const pr = 22 + randA() * 48;
-      actx.fillStyle = randA() > 0.5 ? 'rgba(22,24,28,0.28)' : 'rgba(66,70,76,0.22)';
+      const pr = 18 + randA() * 44;
+      const g = actx.createRadialGradient(px, py, 2, px, py, pr);
+      const isDark = randA() > 0.45;
+      g.addColorStop(0, isDark ? 'rgba(20,22,26,0.20)' : 'rgba(64,68,74,0.14)');
+      g.addColorStop(1, 'rgba(38,42,48,0)');
+      actx.fillStyle = g;
       actx.beginPath();
-      actx.arc(px, py, pr, 0, Math.PI * 2);
+      actx.ellipse(px, py, pr, pr * (0.45 + randA() * 0.45), randA() * Math.PI, 0, Math.PI * 2);
       actx.fill();
-      // Slight glossy sheen variation on worn tar patches (Prompt 3!)
-      rctx.fillStyle = randA() > 0.65 ? 'rgba(130,130,130,0.45)' : 'rgba(235,235,235,0.35)';
+
+      const rg = rctx.createRadialGradient(px, py, 2, px, py, pr * 0.8);
+      rg.addColorStop(0, randA() > 0.65 ? 'rgba(155,155,155,0.24)' : 'rgba(235,235,235,0.22)');
+      rg.addColorStop(1, 'rgba(224,224,224,0)');
+      rctx.fillStyle = rg;
       rctx.beginPath();
-      rctx.arc(px, py, pr * 0.8, 0, Math.PI * 2);
+      rctx.ellipse(px, py, pr * 0.8, pr * 0.42, randA() * Math.PI, 0, Math.PI * 2);
       rctx.fill();
     }
 
@@ -128,12 +136,43 @@ export class MaterialGenerator {
       bctx.fillRect(x, y, sz, sz);
     }
 
-    // Polished tire tracks (slightly darker + lower roughness to catch golden sun!)
+    // Subtle feathered worn tire tracks (realistic dark rubber patina, NO solid mirror stripes!)
     for (const tx of [86, 198, 308, 420]) {
-      actx.fillStyle = 'rgba(18,20,24,0.26)';
-      actx.fillRect(tx, 0, 52, aSize);
-      rctx.fillStyle = 'rgba(165,165,165,0.5)';
-      rctx.fillRect(tx, 0, 52, aSize);
+      const aGrad = actx.createLinearGradient(tx - 10, 0, tx + 62, 0);
+      aGrad.addColorStop(0, 'rgba(18,20,24,0)');
+      aGrad.addColorStop(0.3, 'rgba(18,20,24,0.20)');
+      aGrad.addColorStop(0.7, 'rgba(18,20,24,0.20)');
+      aGrad.addColorStop(1, 'rgba(18,20,24,0)');
+      actx.fillStyle = aGrad;
+      actx.fillRect(tx - 10, 0, 72, aSize);
+
+      const rGrad = rctx.createLinearGradient(tx - 10, 0, tx + 62, 0);
+      rGrad.addColorStop(0, 'rgba(170,170,170,0)');
+      rGrad.addColorStop(0.35, 'rgba(168,168,168,0.48)');
+      rGrad.addColorStop(0.65, 'rgba(168,168,168,0.48)');
+      rGrad.addColorStop(1, 'rgba(170,170,170,0)');
+      rctx.fillStyle = rGrad;
+      rctx.fillRect(tx - 10, 0, 72, aSize);
+    }
+
+    // Subtle sealed tar seams & hairline cracks for real Coimbatore asphalt character
+    actx.strokeStyle = 'rgba(16,18,22,0.52)';
+    bctx.strokeStyle = '#3c3c3c';
+    rctx.strokeStyle = 'rgba(92,92,92,0.72)';
+    for (let c = 0; c < 9; c++) {
+      let cx = randA() * aSize;
+      let cy = randA() * aSize;
+      actx.lineWidth = 1.4 + randA() * 1.4;
+      bctx.lineWidth = 2;
+      rctx.lineWidth = 2.4;
+      actx.beginPath(); bctx.beginPath(); rctx.beginPath();
+      actx.moveTo(cx, cy); bctx.moveTo(cx, cy); rctx.moveTo(cx, cy);
+      for (let s = 0; s < 6; s++) {
+        cx += (randA() - 0.5) * 42;
+        cy += (randA() - 0.5) * 46;
+        actx.lineTo(cx, cy); bctx.lineTo(cx, cy); rctx.lineTo(cx, cy);
+      }
+      actx.stroke(); bctx.stroke(); rctx.stroke();
     }
 
     // Subtle Coimbatore road-edge dust
@@ -151,16 +190,17 @@ export class MaterialGenerator {
     const aBumpTex = this._track(makeTexture(asphaltBump, { srgb: false }));
     const aRoughTex = this._track(makeTexture(asphaltRough, { srgb: false }));
 
-    // 1. Plain worn asphalt
+    // 1. Plain worn asphalt (non-metal dielectric with worn lane roughness sheen)
     this.materials.set(
       'asphalt',
       new THREE.MeshStandardMaterial({
         map: this._track(makeTexture(asphaltCanvas)),
         bumpMap: aBumpTex,
-        bumpScale: 0.08,
+        bumpScale: 0.16,
         roughnessMap: aRoughTex,
-        roughness: 0.92,
-        metalness: 0.05
+        roughness: 0.94,
+        metalness: 0.02,
+        envMapIntensity: 0.36
       })
     );
 
@@ -180,10 +220,11 @@ export class MaterialGenerator {
       new THREE.MeshStandardMaterial({
         map: this._track(makeTexture(arterialCanvas)),
         bumpMap: aBumpTex,
-        bumpScale: 0.08,
+        bumpScale: 0.16,
         roughnessMap: aRoughTex,
-        roughness: 0.9,
-        metalness: 0.06
+        roughness: 0.93,
+        metalness: 0.02,
+        envMapIntensity: 0.38
       })
     );
 
@@ -204,10 +245,11 @@ export class MaterialGenerator {
       new THREE.MeshStandardMaterial({
         map: this._track(makeTexture(onewayCanvas)),
         bumpMap: aBumpTex,
-        bumpScale: 0.08,
+        bumpScale: 0.16,
         roughnessMap: aRoughTex,
-        roughness: 0.88,
-        metalness: 0.06
+        roughness: 0.93,
+        metalness: 0.02,
+        envMapIntensity: 0.38
       })
     );
 
@@ -261,31 +303,65 @@ export class MaterialGenerator {
       new THREE.MeshStandardMaterial({
         map: this._track(makeTexture(paverCanvas)),
         bumpMap: this._track(makeTexture(paverBump, { srgb: false })),
-        bumpScale: 0.05,
+        bumpScale: 0.09,
         roughness: 0.9,
         metalness: 0.02
       })
     );
 
-    // 6. Coimbatore warm red-brown earth & urban ground
-    const groundCanvas = makeCanvas(256, 256);
+    // 6. Coimbatore urban block surface (interlocking stone courtyard, concrete slabs & green verge patches — NO desert sand!)
+    const groundCanvas = makeCanvas(512, 512);
+    const groundBump = makeCanvas(512, 512);
     const gctx = groundCanvas.getContext('2d');
+    const gbctx = groundBump.getContext('2d');
     const randG = seededRand(303);
-    gctx.fillStyle = '#756450';
-    gctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 4800; i++) {
-      const r = 98 + Math.floor(randG() * 44);
-      const g = 82 + Math.floor(randG() * 34);
-      const b = 62 + Math.floor(randG() * 26);
-      gctx.fillStyle = `rgba(${r},${g},${b},0.35)`;
-      gctx.fillRect(randG() * 256, randG() * 256, 2 + randG() * 5, 2 + randG() * 5);
+
+    gctx.fillStyle = '#5c605c'; // neutral weathered urban concrete/stone base
+    gctx.fillRect(0, 0, 512, 512);
+    gbctx.fillStyle = '#808080';
+    gbctx.fillRect(0, 0, 512, 512);
+
+    // Subtle paved city block grid & courtyard slabs
+    for (let y = 0; y < 512; y += 64) {
+      for (let x = 0; x < 512; x += 64) {
+        const shade = Math.floor((randG() - 0.5) * 18);
+        const isGreen = randG() < 0.22;
+        if (isGreen) {
+          gctx.fillStyle = `rgb(${72 + shade},${98 + shade},${66 + shade})`;
+        } else {
+          const base = 104 + shade;
+          gctx.fillStyle = `rgb(${base + 2},${base + 1},${base - 2})`;
+        }
+        gctx.fillRect(x + 2, y + 2, 60, 60);
+        gctx.strokeStyle = 'rgba(42,46,44,0.38)';
+        gctx.lineWidth = 2;
+        gctx.strokeRect(x + 1, y + 1, 62, 62);
+        gbctx.strokeStyle = '#383838';
+        gbctx.lineWidth = 2;
+        gbctx.strokeRect(x + 1, y + 1, 62, 62);
+      }
     }
+
+    // Fine stone & mortar grit so surface never looks flat
+    for (let i = 0; i < 6500; i++) {
+      const x = randG() * 512;
+      const y = randG() * 512;
+      const v = 78 + Math.floor(randG() * 68);
+      gctx.fillStyle = `rgba(${v},${v + 2},${v - 2},0.28)`;
+      gctx.fillRect(x, y, 2, 2);
+      const bv = 95 + Math.floor(randG() * 65);
+      gbctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      gbctx.fillRect(x, y, 2, 2);
+    }
+
     this.materials.set(
       'ground',
       new THREE.MeshStandardMaterial({
-        map: this._track(makeTexture(groundCanvas, { repeatX: 70, repeatY: 56 })),
-        roughness: 0.98,
-        metalness: 0.0
+        map: this._track(makeTexture(groundCanvas, { repeatX: 46, repeatY: 36 })),
+        bumpMap: this._track(makeTexture(groundBump, { repeatX: 46, repeatY: 36, srgb: false })),
+        bumpScale: 0.04,
+        roughness: 0.94,
+        metalness: 0.02
       })
     );
 
@@ -308,25 +384,26 @@ export class MaterialGenerator {
       })
     );
 
-    // 8. Weathered concrete
+    // 8. Weathered warm Coimbatore concrete / stone plaza pavers
     const concCanvas = makeCanvas(256, 256);
     const cctx = concCanvas.getContext('2d');
     const randC = seededRand(505);
-    cctx.fillStyle = '#b4b0a7';
+    cctx.fillStyle = '#8b8478';
     cctx.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2400; i++) {
-      const v = 148 + Math.floor(randC() * 48);
-      cctx.fillStyle = `rgba(${v},${v - 2},${v - 6},0.36)`;
+      const v = 112 + Math.floor(randC() * 44);
+      cctx.fillStyle = `rgba(${v},${v - 3},${v - 8},0.34)`;
       cctx.fillRect(randC() * 256, randC() * 256, 3, 3);
     }
-    cctx.fillStyle = 'rgba(65,60,55,0.22)';
-    cctx.fillRect(0, 126, 256, 3);
+    cctx.fillStyle = 'rgba(54,48,42,0.28)';
+    for (let y = 0; y < 256; y += 64) cctx.fillRect(0, y, 256, 2);
+    for (let x = 0; x < 256; x += 64) cctx.fillRect(x, 0, 2, 256);
     this.materials.set(
       'concrete',
       new THREE.MeshStandardMaterial({
         map: this._track(makeTexture(concCanvas, { repeatX: 2, repeatY: 1 })),
-        roughness: 0.9,
-        metalness: 0.04
+        roughness: 0.92,
+        metalness: 0.03
       })
     );
 
@@ -382,17 +459,25 @@ export class MaterialGenerator {
     const c = makeCanvas(W, H);
     const bump = makeCanvas(W, H);
     const rough = makeCanvas(W, H);
+    const emis = makeCanvas(128, 128);
     const ctx = c.getContext('2d');
     const bctx = bump.getContext('2d');
     const rctx = rough.getContext('2d');
+    const ectx = emis.getContext('2d');
     const rand = seededRand(seed * 97);
+
+    // Emissive mask starts completely pitch black (only lit glass panes will glow!)
+    ectx.fillStyle = '#000000';
+    ectx.fillRect(0, 0, 128, 128);
+    ectx.save();
+    ectx.scale(0.25, 0.25);
 
     // Base plaster coat + roughness 0.90 (dull plaster)
     ctx.fillStyle = palette.wall;
     ctx.fillRect(0, 0, W, H);
     bctx.fillStyle = '#909090';
     bctx.fillRect(0, 0, W, H);
-    rctx.fillStyle = '#e4e4e4';
+    rctx.fillStyle = '#ededed';
     rctx.fillRect(0, 0, W, H);
 
     // Subtle plaster noise & vertical monsoon rain streaks
@@ -466,12 +551,28 @@ export class MaterialGenerator {
             ctx.fillRect(x0 + 26, y0 + 148, colW - 50, 12);
             ctx.fillStyle = 'rgba(255,244,200,0.18)';
             ctx.fillRect(x0 + 22, y0 + 78, 18, 156);
-            // Low roughness for real glass reflection!
-            rctx.fillStyle = '#282828';
+            // Low roughness for crisp real outdoor sky glass reflection!
+            rctx.fillStyle = '#1c1c1c';
             rctx.fillRect(x0 + 18, y0 + 74, colW - 34, 164);
             // Mullions
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(x0 + colW / 2 - 2, y0 + 74, 4, 164);
+
+            // Pixel-exact warm showroom interior glow on glass storefronts ONLY (never on shutters!)
+            const eg = ectx.createLinearGradient(x0, y0 + 74, x0, y0 + 238);
+            if (rand() > 0.28) {
+              eg.addColorStop(0, '#ffcf7a');
+              eg.addColorStop(0.55, '#d9953c');
+              eg.addColorStop(1, '#5e3b14');
+            } else {
+              eg.addColorStop(0, '#d8f0ff');
+              eg.addColorStop(0.55, '#7db6db');
+              eg.addColorStop(1, '#264259');
+            }
+            ectx.fillStyle = eg;
+            ectx.fillRect(x0 + 20, y0 + 76, colW - 38, 160);
+            ectx.fillStyle = '#000000';
+            ectx.fillRect(x0 + colW / 2 - 3, y0 + 74, 6, 164);
           } else {
             // Corrugated metal rolling shutter (matches ref image CQkVQ0Zj...jpg!)
             const shutterCol = ['#6f7b87', '#5f6f7f', '#7a756c'][Math.floor(rand() * 3)];
@@ -506,7 +607,7 @@ export class MaterialGenerator {
           ctx.fillRect(x0 + 30, y0 + 84, colW - 56, 82);
           ctx.fillStyle = 'rgba(186,230,253,0.18)';
           ctx.fillRect(x0 + 34, y0 + 88, 16, 74);
-          rctx.fillStyle = '#303030';
+          rctx.fillStyle = '#1c1c1c';
           rctx.fillRect(x0 + 30, y0 + 84, colW - 56, 82);
 
           // Iron security grille bars (signature Indian window!)
@@ -514,6 +615,25 @@ export class MaterialGenerator {
           ctx.fillRect(x0 + colW / 2 - 2, y0 + 84, 4, 82);
           ctx.fillRect(x0 + 30, y0 + 114, colW - 56, 3);
           ctx.fillRect(x0 + 30, y0 + 140, colW - 56, 3);
+
+          // Realistic mix of lit & unlit upper-floor apartment windows (aligned identically to glass!)
+          if (rand() < (commercial ? 0.42 : 0.36)) {
+            const wg = ectx.createLinearGradient(x0, y0 + 84, x0, y0 + 166);
+            if (rand() < 0.72) {
+              wg.addColorStop(0, '#ffcb70');
+              wg.addColorStop(1, '#9c621f');
+            } else {
+              wg.addColorStop(0, '#c4e4ff');
+              wg.addColorStop(1, '#486e8f');
+            }
+            ectx.fillStyle = wg;
+            ectx.fillRect(x0 + 32, y0 + 86, colW - 60, 78);
+            // Grille bars remain pitch dark!
+            ectx.fillStyle = '#000000';
+            ectx.fillRect(x0 + colW / 2 - 3, y0 + 84, 6, 82);
+            ectx.fillRect(x0 + 30, y0 + 113, colW - 56, 5);
+            ectx.fillRect(x0 + 30, y0 + 139, colW - 56, 5);
+          }
           // Sill
           ctx.fillStyle = palette.trim;
           ctx.fillRect(x0 + 20, y0 + 174, colW - 36, 8);
@@ -531,13 +651,18 @@ export class MaterialGenerator {
       }
     }
 
+    ectx.restore();
     const mat = new THREE.MeshStandardMaterial({
       map: this._track(makeTexture(c)),
       bumpMap: this._track(makeTexture(bump, { srgb: false })),
-      bumpScale: 0.08,
+      bumpScale: 0.09,
       roughnessMap: this._track(makeTexture(rough, { srgb: false })),
-      roughness: 0.92,
-      metalness: commercial ? 0.10 : 0.04
+      roughness: 0.96,
+      metalness: commercial ? 0.08 : 0.03,
+      envMapIntensity: commercial ? 0.92 : 0.65,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: this._track(makeTexture(emis, { srgb: true })),
+      emissiveIntensity: 0
     });
     return mat;
   }
@@ -608,14 +733,16 @@ export class MaterialGenerator {
     }
 
     const tex = this._track(makeTexture(c, { clamp: true }));
-    return new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.44,
       metalness: 0.08,
-      emissive: new THREE.Color(bg).multiplyScalar(0.35),
+      emissive: new THREE.Color(bg).lerp(new THREE.Color(fg), 0.25),
       emissiveMap: tex,
       emissiveIntensity: 0.22
     });
+    this.signMaterials.push(mat);
+    return mat;
   }
 
   getFacadeMaterial(category, index) {
@@ -629,16 +756,27 @@ export class MaterialGenerator {
   }
 
   setNightMode(intensity) {
+    const t = Math.max(0, Math.min(1, intensity));
     for (const [key, mat] of this.materials.entries()) {
       if (key.startsWith('facade_com_')) {
-        mat.emissive = new THREE.Color(0x3a2810);
-        mat.emissiveIntensity = intensity * 0.38;
+        mat.emissiveIntensity = t * 0.78;
+      } else if (key.startsWith('facade_res_')) {
+        mat.emissiveIntensity = t * 0.62;
       }
+    }
+    const shopLight = this.materials.get('shop_light');
+    if (shopLight) {
+      shopLight.color.setHex(t > 0.4 ? 0xfff3c4 : 0xffdf91);
+    }
+    const signGlow = 0.22 + t * 0.85;
+    for (const sm of this.signMaterials) {
+      sm.emissiveIntensity = signGlow;
     }
   }
 
   dispose() {
     for (const t of this.textures) t.dispose();
     for (const m of this.materials.values()) m.dispose();
+    for (const sm of this.signMaterials) sm.dispose();
   }
 }

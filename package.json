@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Real-world 3D Gandhipuram, Coimbatore auto-rickshaw driving simulator built on OpenStreetMap data and Three.js",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "preview": "vite preview",
     "import:osm": "node scripts/import-gandhipuram.mjs",

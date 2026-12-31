@@ -15,81 +15,89 @@ import { BuildingGenerator } from '../procedural/BuildingGenerator.js';
 import { LandmarkLoader } from './LandmarkLoader.js';
 import { TreeGenerator } from '../procedural/TreeGenerator.js';
 import { StreetPropGenerator } from '../procedural/StreetPropGenerator.js';
+import { buildCoreGandhipuramDataset } from './CoreMapFilter.js';
+import { TrafficSignalController } from '../traffic/TrafficSignalController.js';
+import { buildTrafficPoliceSquad } from '../traffic/TrafficPoliceAndRules.js';
 
 export const TIME_MOODS = {
   golden: {
     label: 'Golden Hour',
-    skyTop: 0x3b6ea5,
-    skyHorizon: 0xf4c28f,
-    skyBottom: 0x8b6a4e,
-    sunGlow: 0xffe4a8,
-    fog: 0xdfbfa0,
-    sunColor: 0xffb970,
-    sunIntensity: 2.2,
-    sunPos: [-520, 175, -340], // low 18° sun casting long warm shadows across Cross Cut Rd!
-    hemiSky: 0xffe6c4,
-    hemiGround: 0x564332,
-    hemiIntensity: 0.92,
-    nightFactor: 0.15
+    skyTop: 0x3b7ec8,
+    skyHorizon: 0xffd59e,
+    skyBottom: 0xa8825e,
+    sunGlow: 0xffe8b0,
+    fog: 0xe6cca8,
+    sunColor: 0xffc67d,
+    sunIntensity: 2.25,
+    sunPos: [-480, 195, -320],
+    hemiSky: 0xdceeff,
+    hemiGround: 0x6e5640,
+    hemiIntensity: 1.05,
+    exposure: 1.12,
+    nightFactor: 0.08
   },
   morning: {
     label: 'Morning',
-    skyTop: 0x4b89c8,
-    skyHorizon: 0xd8eaf6,
-    skyBottom: 0x7c6f5e,
-    sunGlow: 0xfff7dc,
-    fog: 0xc9dfef,
-    sunColor: 0xfff5dc,
-    sunIntensity: 1.75,
-    sunPos: [420, 440, 280],
-    hemiSky: 0xdbeafe,
-    hemiGround: 0x6b5c49,
-    hemiIntensity: 1.0,
+    skyTop: 0x3f84d1,
+    skyHorizon: 0xf4dec8,
+    skyBottom: 0x827462,
+    sunGlow: 0xfff3d1,
+    fog: 0xd8e4ee,
+    sunColor: 0xffeed0,
+    sunIntensity: 1.95,
+    sunPos: [520, 260, 240],
+    hemiSky: 0xe0f0ff,
+    hemiGround: 0x6e604f,
+    hemiIntensity: 1.12,
+    exposure: 1.08,
     nightFactor: 0.0
   },
   afternoon: {
     label: 'Afternoon',
-    skyTop: 0x3878be,
-    skyHorizon: 0xcce0f0,
-    skyBottom: 0x7a6b58,
-    sunGlow: 0xfff0c4,
-    fog: 0xc6d8e6,
-    sunColor: 0xfff0c8,
-    sunIntensity: 1.9,
-    sunPos: [-340, 490, -240],
-    hemiSky: 0xe0f2fe,
-    hemiGround: 0x705e49,
-    hemiIntensity: 0.95,
+    skyTop: 0x2a76cf,
+    skyHorizon: 0xc2def7,
+    skyBottom: 0x7a6c58,
+    sunGlow: 0xfff7dc,
+    fog: 0xc8deee,
+    sunColor: 0xfff9eb,
+    sunIntensity: 2.15,
+    sunPos: [-220, 560, -180],
+    hemiSky: 0xe8f4ff,
+    hemiGround: 0x786852,
+    hemiIntensity: 1.18,
+    exposure: 1.02,
     nightFactor: 0.0
   },
   evening: {
     label: 'Evening',
-    skyTop: 0x24345c,
-    skyHorizon: 0xdf8252,
-    skyBottom: 0x3b2c2a,
-    sunGlow: 0xffae66,
-    fog: 0xb67252,
-    sunColor: 0xff9b54,
-    sunIntensity: 1.45,
-    sunPos: [-620, 120, 140],
-    hemiSky: 0xfed7aa,
-    hemiGround: 0x3b2f2f,
-    hemiIntensity: 0.72,
+    skyTop: 0x28356b,
+    skyHorizon: 0xe87b48,
+    skyBottom: 0x3d2a2a,
+    sunGlow: 0xffaa5a,
+    fog: 0x9b6456,
+    sunColor: 0xff9248,
+    sunIntensity: 1.55,
+    sunPos: [-640, 105, 160],
+    hemiSky: 0xffcfaa,
+    hemiGround: 0x3b2c32,
+    hemiIntensity: 0.85,
+    exposure: 1.16,
     nightFactor: 0.65
   },
   night: {
     label: 'Night',
-    skyTop: 0x060b16,
-    skyHorizon: 0x162238,
-    skyBottom: 0x0a0e18,
-    sunGlow: 0x334155,
-    fog: 0x0f172a,
-    sunColor: 0x7ea6d9,
-    sunIntensity: 0.45,
+    skyTop: 0x0d1b38,
+    skyHorizon: 0x273f66,
+    skyBottom: 0x10182b,
+    sunGlow: 0x82a3cf,
+    fog: 0x1d2d4a,
+    sunColor: 0xa4c6f5,
+    sunIntensity: 0.92,
     sunPos: [200, 420, -240],
-    hemiSky: 0x334155,
-    hemiGround: 0x0f172a,
-    hemiIntensity: 0.48,
+    hemiSky: 0x526b91,
+    hemiGround: 0x242c3c,
+    hemiIntensity: 0.92,
+    exposure: 1.24,
     nightFactor: 1.0
   }
 };
@@ -141,20 +149,26 @@ function createSkyDome() {
 export class GandhipuramWorld {
   constructor(scene, dataset) {
     this.scene = scene;
-    this.dataset = dataset;
-    this.localBounds = dataset.meta.boundary.localBounds;
+    this.rawDataset = dataset;
+    this.dataset = buildCoreGandhipuramDataset(dataset);
+    this.localBounds = this.dataset.meta.boundary.localBounds;
 
     this.materials = new MaterialGenerator();
-    this.terrain = new TerrainBuilder(dataset.elevation, this.localBounds);
-    this.roadNetwork = new RoadNetworkLoader(dataset.roads);
-    this.buildingLoader = new BuildingFootprintLoader(dataset.buildings, 220);
+    this.terrain = new TerrainBuilder(this.dataset.elevation, this.localBounds);
+    this.roadNetwork = new RoadNetworkLoader(this.dataset.roads);
+    this.buildingLoader = new BuildingFootprintLoader(this.dataset.buildings, 220);
 
     this.chunks = [];
     this.keyLocations = [];
     this.streetProps = null;
+    this.shopGen = null;
+    this.policeSquad = null;
+    this.signalController = new TrafficSignalController(this.dataset.trafficNodes || []);
     this.sunLight = null;
     this.hemiLight = null;
     this.skyDome = null;
+    this.envTexture = null;
+    this._envMood = null;
     this.currentMood = 'golden';
   }
 
@@ -197,8 +211,8 @@ export class GandhipuramWorld {
     );
 
     // 5. Real building footprints -> distinct Tamil Nadu architecture + Tamil/English shops & AC units
-    const shopGen = new ShopGenerator(this.materials, this.terrain);
-    const bGen = new BuildingGenerator(this.materials, this.terrain, shopGen);
+    this.shopGen = new ShopGenerator(this.materials, this.terrain);
+    const bGen = new BuildingGenerator(this.materials, this.terrain, this.shopGen);
     const chunkDefs = this.buildingLoader.groupIntoChunks();
     const { root: bRoot, chunks } = bGen.buildCityChunks(chunkDefs, this.dataset.shops);
     this.chunks = chunks;
@@ -211,11 +225,15 @@ export class GandhipuramWorld {
 
     // 7. Urban vegetation (Neem/Rain trees + Coconut palms cleanly behind sidewalks)
     const treeGen = new TreeGenerator(this.terrain, this.buildingLoader);
-    this.scene.add(treeGen.buildVegetation(this.dataset.roads, this.dataset.trees || [], 185));
+    this.scene.add(treeGen.buildVegetation(this.dataset.roads, this.dataset.trees || [], 260));
 
-    // 8. Street infrastructure (13 real signals, zebra crossings, 18 bus shelters, overhead cables, manholes)
+    // 8. Street infrastructure (real signals + halos, zebra crossings, bus shelters, streetlights + pools, puddles)
     this.streetProps = new StreetPropGenerator(this.materials, this.terrain);
-    this.scene.add(this.streetProps.buildStreetProps(this.dataset.roads, this.dataset.trafficNodes || [], 150));
+    this.scene.add(this.streetProps.buildStreetProps(this.dataset.roads, this.dataset.trafficNodes || [], 180));
+
+    // 9. Standing Tamil Nadu Traffic Police at major signalized intersections
+    this.policeSquad = buildTrafficPoliceSquad(this.terrain, this.dataset.trafficNodes || [], 8);
+    this.scene.add(this.policeSquad.group);
 
     this.applyTimeOfDay(this.currentMood);
   }
@@ -243,10 +261,72 @@ export class GandhipuramWorld {
     this.hemiLight.intensity = mood.hemiIntensity;
 
     this.materials.setNightMode(mood.nightFactor);
+    if (this.shopGen) this.shopGen.setNightMode(mood.nightFactor);
     if (this.streetProps) this.streetProps.setNightMode(mood.nightFactor);
+    if (this.policeSquad) this.policeSquad.setNightMode(mood.nightFactor);
     const headlightsAutoOn = mood.nightFactor >= 0.55;
-    if (autoMesh && headlightsAutoOn) autoMesh.setHeadlights(true);
+    if (autoMesh) autoMesh.setHeadlights(headlightsAutoOn);
     return headlightsAutoOn;
+  }
+
+  /**
+   * Builds a lightweight procedural outdoor sky/sun/asphalt PMREM environment map
+   * matching the active time-of-day mood (replaces indoor RoomEnvironment so
+   * windows, car paint, handlebars, and wet asphalt reflect the real Coimbatore sky).
+   */
+  updateEnvironment(renderer, moodKey = this.currentMood, force = false) {
+    if (!force && this._envMood === moodKey && this.envTexture) return;
+    this._envMood = moodKey;
+    const mood = TIME_MOODS[moodKey] || TIME_MOODS.golden;
+    const envScene = new THREE.Scene();
+
+    const sky = createSkyDome();
+    sky.scale.setScalar(0.06); // keep comfortably inside PMREM camera frustum
+    const u = sky.material.uniforms;
+    u.uTopColor.value.setHex(mood.skyTop);
+    u.uHorizonColor.value.setHex(mood.skyHorizon);
+    u.uBottomColor.value.setHex(mood.skyBottom);
+    u.uSunColor.value.setHex(mood.sunGlow);
+    u.uSunDir.value.set(...mood.sunPos).normalize();
+    envScene.add(sky);
+
+    // Subtle ground bounce disc approximating dark asphalt + warm street fill
+    const groundGeo = new THREE.CircleGeometry(55, 24);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(mood.hemiGround).lerp(new THREE.Color(0x282c32), 0.55)
+    });
+    const groundDisc = new THREE.Mesh(groundGeo, groundMat);
+    groundDisc.position.y = -4;
+    envScene.add(groundDisc);
+
+    // Bright soft sun lobe card so clearcoat, windshields & puddles get crisp golden specular glints
+    const sunDir = new THREE.Vector3(...mood.sunPos).normalize();
+    const sunCard = new THREE.Mesh(
+      new THREE.CircleGeometry(mood.nightFactor > 0.7 ? 3.5 : 8, 16),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(mood.sunGlow).multiplyScalar(mood.nightFactor > 0.7 ? 0.65 : 2.2)
+      })
+    );
+    sunCard.position.copy(sunDir).multiplyScalar(45);
+    sunCard.lookAt(0, 0, 0);
+    envScene.add(sunCard);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const nextEnv = pmrem.fromScene(envScene, 0.035).texture;
+    pmrem.dispose();
+
+    // Free temporary envScene geometries & materials
+    sky.geometry.dispose();
+    sky.material.dispose();
+    groundGeo.dispose();
+    groundMat.dispose();
+    sunCard.geometry.dispose();
+    sunCard.material.dispose();
+
+    if (this.envTexture) this.envTexture.dispose();
+    this.envTexture = nextEnv;
+    this.scene.environment = nextEnv;
   }
 
   followSunWithPlayer(px, pz) {
@@ -283,6 +363,7 @@ export class GandhipuramWorld {
   }
 
   update(elapsedSec) {
-    if (this.streetProps) this.streetProps.update(elapsedSec);
+    if (this.streetProps) this.streetProps.update(elapsedSec, this.signalController);
+    if (this.policeSquad) this.policeSquad.update(elapsedSec, this.signalController);
   }
 }
